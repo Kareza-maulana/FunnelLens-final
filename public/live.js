@@ -236,7 +236,8 @@ window.FunnelLive = (() => {
     }
     campaigns=[...list.values()];
     if(!list.has(state.campaign)) state.campaign="all";
-    if(!channelScope(state.channel).length && scope().length) state.channel=scope()[0].channel;
+    // In live mode the funnel endpoint serves both channels even though the summary has no per-channel campaigns yet.
+    if(!funnelBridge.live && !channelScope(state.channel).length && scope().length) state.channel=scope()[0].channel;
   }
   async function overviewPage() {
     if(!scope().length) return empty("Belum ada data iklan","Pilih periode lain atau periksa koneksi akun.",link("pengaturan","Lihat koneksi"));
@@ -411,8 +412,8 @@ window.FunnelLive = (() => {
       if("retry" in d) {snapshots.clear();render();}
       if(d.flStage) {
         const detail=await request(pathFor("funnel/stage-detail")+"&objectiveGroup="+state.channel+"&stageKey="+encodeURIComponent(d.flStage));
-        showDialog(safe(detail.label),detail.checks.map(c=>info(safe(c.label))).join("")+
-          LensUI.stageTrend(detail.history));
+        showDialog(safe(detail.label),(detail.checks||[]).map(c=>info(safe(c.label)+(c.done?" · selesai":""))).join("")+
+          LensUI.stageTrend(detail.history||[]));
       }
       if(d.asset) {
         const c=creativeIndex.get(d.asset);

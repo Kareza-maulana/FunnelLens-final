@@ -153,7 +153,7 @@ window.LensUI = (() => {
     const priority=stages.find(s=>s.key===f.priorityStage?.to);
     const observed=stages.find(s=>s.key==="observed");
     const last=stages.at(-1);
-    const focusLabel={replied:"Rasio balasan CS",closed:"Rasio closing",purchase:"Konversi keranjang ke pembelian"};
+    const focusLabel={link_clicks:"Rasio klik tautan",messaging_started:"Rasio klik ke chat",lpv:"Rasio klik ke halaman",view_content:"Rasio halaman ke lihat produk",add_to_cart:"Rasio lihat produk ke keranjang",replied:"Rasio balasan CS",closed:"Rasio closing",purchase:"Konversi keranjang ke pembelian"};
     const lead=priority ? tip((focusLabel[priority.key]||"Konversi ke "+priority.label)+" turun "+num(Math.abs(priority.p.deltaPp),2)+" poin persentase",
       "Dari "+rate(priority.p.baseline)+" menjadi "+rate(priority.p.rate)+". "+diagnosis(priority.p),
       go(state.channel==="wa"?"prioritas":"tracking","Periksa sekarang"),"orange","triangle-alert"):
@@ -169,7 +169,7 @@ window.LensUI = (() => {
          <div>${stats([["Sekarang",count(current.value)],["Sebelumnya",count(current.previousValue)]])}
          ${p&&!cross?`<p>Konversi lalu <b>${rate(p.baseline)}</b></p>${p.eligible?chip(points(p.deltaPp),shade(p.deltaPp)):chip("Perbandingan terbatas","neutral")}`:""}</div></div>`+
         (history?historyPlot(history,stage):"")+
-        `<div class="vi-note"><b>${cross?"Perbedaan sumber":"Langkah pemeriksaan"}</b><p>${safe(cross?p.note:p?diagnosis(p):"Bandingkan jangkauan dan belanja dengan periode sebelumnya.")}</p>
+        `<div class="vi-note"><b>${cross?"Perbedaan sumber":"Langkah pemeriksaan"}</b><p>${safe(cross?(p?.note||"Lead tercatat dihitung dari kontak unik WhatsApp yang masuk, bukan dari klaim hasil Meta Ads."):p?diagnosis(p):"Bandingkan jangkauan dan belanja dengan periode sebelumnya.")}</p>
         ${!cross&&p?.note?`<small>${safe(f.note?.includes("tracking")?f.note:p.note)}</small>`:""}</div>
         <div class="fl-links"><button class="button secondary" ${live()?`data-fl-stage="${safe(stage)}"`:`data-stage="${idx}"`}>Rincian tahap ${icon("chevron-right")}</button>${go(history?"funnel":"kebocoran",history?"Lihat funnel":"Deteksi kebocoran")}</div>`,"vi-detail");
       const steps=stages.map((s,i)=>{
