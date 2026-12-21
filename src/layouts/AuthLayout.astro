@@ -1,0 +1,418 @@
+---
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f2f7fc" />
+    <title>{title} — FunnelLens</title>
+    <script is:inline src="/config.js"></script>
+    <style is:inline>
+      @font-face {
+        font-family: Jakarta;
+        src: url("/landing-assets/jakarta.woff2") format("woff2");
+        font-weight: 400 800;
+        font-display: swap;
+      }
+      :root {
+        --navy: #112b48;
+        --ink: #142c45;
+        --blue: #2866a9;
+        --blue-dark: #205389;
+        --teal: #147b85;
+        --muted: #526b83;
+        --line: #d7e4f0;
+        --paper: #f2f7fc;
+        --danger: #b42318;
+        --success: #0f7b5f;
+        font-family: Jakarta, "Segoe UI", system-ui, sans-serif;
+        color: var(--ink);
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 28px;
+        background:
+          radial-gradient(ellipse at 85% 5%, #dfeefb 0, transparent 48%),
+          radial-gradient(ellipse at 8% 95%, #e2f2f3 0, transparent 42%),
+          var(--paper);
+      }
+      a { color: inherit; }
+      .auth-shell {
+        width: 100%;
+        max-width: 1040px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        overflow: hidden;
+        box-shadow: 0 30px 70px rgba(27, 70, 110, .14);
+      }
+      .auth-showcase {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 40px;
+        padding: 46px 44px;
+        color: #eaf4ff;
+        background: linear-gradient(150deg, #102b4b 0%, #1b4b7a 52%, #2a6da6 100%);
+      }
+      .auth-showcase::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 88% 18%, transparent 0 20%, rgba(177,220,250,.16) 20.2% 20.6%, transparent 20.8% 32%, rgba(177,220,250,.14) 32.2% 32.6%, transparent 32.8% 44%, rgba(177,220,250,.11) 44.2% 44.6%, transparent 44.8%),
+          radial-gradient(circle at 88% 18%, rgba(128, 196, 245, .22) 0, transparent 58%);
+      }
+      .showcase-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 11px;
+        align-self: flex-start;
+        color: #fff;
+        text-decoration: none;
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: -.8px;
+      }
+      .showcase-logo {
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        background: rgba(255,255,255,.12);
+        border: 1px solid rgba(255,255,255,.22);
+        color: #c9e8ff;
+      }
+      .showcase-logo svg { width: 28px; height: 28px; }
+      .showcase-dot { color: #8fd0ff; }
+      .showcase-copy .showcase-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 16px;
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        color: #a9d7fb;
+      }
+      .showcase-eyebrow::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #92d8de;
+        box-shadow: 0 0 0 4px rgba(146,216,222,.18);
+      }
+      .showcase-copy h2 {
+        margin: 0 0 14px;
+        font-size: clamp(27px, 2.7vw, 36px);
+        line-height: 1.18;
+        letter-spacing: -.045em;
+        font-weight: 800;
+        color: #fff;
+      }
+      .showcase-copy p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.8;
+        color: #c3ddf2;
+        max-width: 380px;
+      }
+      .showcase-list {
+        list-style: none;
+        margin: 26px 0 0;
+        padding: 0;
+        display: grid;
+        gap: 13px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #e6f2fc;
+      }
+      .showcase-list li {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .showcase-list .tick {
+        width: 22px;
+        height: 22px;
+        flex: 0 0 22px;
+        display: grid;
+        place-items: center;
+        border-radius: 7px;
+        background: rgba(255,255,255,.13);
+        border: 1px solid rgba(255,255,255,.2);
+        color: #9fe0e6;
+      }
+      .showcase-list svg { width: 13px; height: 13px; }
+      .showcase-foot {
+        margin: 0;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .2px;
+        color: #9fc3e0;
+      }
+      .auth-main {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 46px 48px;
+      }
+      .auth-mobile-brand {
+        display: none;
+        align-self: flex-start;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 26px;
+        text-decoration: none;
+        font-size: 19px;
+        font-weight: 800;
+        letter-spacing: -.7px;
+      }
+      .auth-mobile-brand .showcase-logo {
+        width: 36px;
+        height: 36px;
+        background: var(--navy);
+        color: #c9e8ff;
+        border-color: transparent;
+      }
+      .auth-mobile-brand .showcase-logo svg { width: 25px; height: 25px; }
+      .auth-mobile-brand .showcase-dot { color: var(--blue); }
+      .auth-intro { margin-bottom: 24px; }
+      .auth-eyebrow {
+        display: inline-block;
+        margin-bottom: 10px;
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: 1.1px;
+        text-transform: uppercase;
+        color: var(--blue);
+      }
+      .auth-title {
+        margin: 0 0 8px;
+        font-size: clamp(26px, 2.6vw, 32px);
+        line-height: 1.15;
+        letter-spacing: -.045em;
+        font-weight: 800;
+        color: var(--navy);
+      }
+      .auth-sub {
+        margin: 0 0 22px;
+        color: var(--muted);
+        font-size: 13.5px;
+        line-height: 1.7;
+      }
+      .auth-intro .auth-sub { margin-bottom: 0; }
+      .field { margin-bottom: 16px; }
+      .field-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 7px;
+      }
+      .field-head label { margin-bottom: 0; }
+      .field-head a {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--blue-dark);
+        text-decoration: none;
+      }
+      .field-head a:hover { text-decoration: underline; }
+      .field label {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .field input {
+        width: 100%;
+        height: 48px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: 1px solid #ccdeed;
+        background: #f9fcff;
+        color: var(--ink);
+        font: inherit;
+        font-size: 14px;
+        transition: border-color .15s, box-shadow .15s, background .15s;
+      }
+      .field input::placeholder { color: #8ea6bd; }
+      .field input:hover { border-color: #a9c6e0; }
+      .field input:focus {
+        outline: none;
+        border-color: #4a8ccb;
+        background: #fff;
+        box-shadow: 0 0 0 4px rgba(72, 148, 214, .16);
+      }
+      .input-wrap { position: relative; }
+      .input-wrap input { padding-right: 46px; }
+      .input-toggle {
+        position: absolute;
+        top: 50%;
+        right: 7px;
+        transform: translateY(-50%);
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .input-toggle:hover { background: #e7f1fb; color: var(--blue-dark); }
+      .input-toggle:focus-visible { outline: 2px solid #4894d6; outline-offset: 2px; }
+      .input-toggle svg { width: 18px; height: 18px; }
+      .btn {
+        width: 100%;
+        min-height: 50px;
+        padding: 13px 18px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--blue);
+        color: #fff;
+        font: inherit;
+        font-weight: 750;
+        font-size: 14px;
+        cursor: pointer;
+        box-shadow: 0 10px 22px rgba(40, 102, 169, .22);
+        transition: background .15s, transform .15s, box-shadow .15s;
+      }
+      .btn:hover:not(:disabled) {
+        background: var(--blue-dark);
+        transform: translateY(-1px);
+        box-shadow: 0 14px 26px rgba(40, 102, 169, .26);
+      }
+      .btn:focus-visible { outline: 3px solid #4894d6; outline-offset: 3px; }
+      .btn:disabled { opacity: .65; cursor: not-allowed; box-shadow: none; }
+      .btn-secondary {
+        background: #f9fcff;
+        border: 1px solid #ccdeed;
+        color: var(--blue-dark);
+        box-shadow: none;
+        margin-top: 10px;
+      }
+      .btn-secondary:hover:not(:disabled) {
+        background: #e7f0f9;
+        box-shadow: none;
+      }
+      .msg-error,
+      .msg-success {
+        padding: 11px 13px;
+        border-radius: 10px;
+        font-size: 12.5px;
+        line-height: 1.55;
+        margin-bottom: 16px;
+      }
+      .msg-error {
+        background: #fef1f0;
+        border: 1px solid #f4c4be;
+        color: var(--danger);
+      }
+      .msg-success {
+        background: #edf9f4;
+        border: 1px solid #b7e3d2;
+        color: var(--success);
+      }
+      .auth-links {
+        margin-top: 20px;
+        padding-top: 18px;
+        border-top: 1px solid #e5eef6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .auth-links a {
+        color: var(--blue-dark);
+        text-decoration: none;
+        font-weight: 750;
+      }
+      .auth-links a:hover { text-decoration: underline; }
+      @media (max-width: 880px) {
+        body { padding: 18px; }
+        .auth-shell { grid-template-columns: 1fr; max-width: 500px; border-radius: 22px; }
+        .auth-showcase { display: none; }
+        .auth-mobile-brand { display: inline-flex; }
+        .auth-main { padding: 34px 28px 32px; }
+      }
+      @media (max-width: 420px) {
+        body { padding: 12px; }
+        .auth-main { padding: 28px 20px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .btn { transition: none; }
+        .btn:hover:not(:disabled) { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="auth-shell">
+      <aside class="auth-showcase" aria-label="Tentang FunnelLens">
+        <a href="/" class="showcase-brand" aria-label="FunnelLens beranda">
+          <span class="showcase-logo" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none"><path d="M6 8h20l-8 10v6l-4 2v-8L6 8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          FunnelLens<span class="showcase-dot">.</span>
+        </a>
+        <div class="showcase-copy">
+          <p class="showcase-eyebrow">Analitik iklan &amp; penjualan</p>
+          <h2>Dari iklan hingga closing, semua terlihat jelas.</h2>
+          <p>Hubungkan Meta Ads, percakapan WhatsApp, dan konversi website untuk menemukan peluang di setiap tahap penjualan.</p>
+          <ul class="showcase-list">
+            <li>
+              <span class="tick" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              Temukan kebocoran funnel lebih cepat
+            </li>
+            <li>
+              <span class="tick" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              Prioritaskan lead yang siap closing
+            </li>
+            <li>
+              <span class="tick" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              Evaluasi iklan berdasarkan hasil
+            </li>
+          </ul>
+        </div>
+        <p class="showcase-foot">Meta Ads · WhatsApp · Website</p>
+      </aside>
+
+      <section class="auth-main">
+        <a href="/" class="auth-mobile-brand" aria-label="FunnelLens beranda">
+          <span class="showcase-logo" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none"><path d="M6 8h20l-8 10v6l-4 2v-8L6 8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          FunnelLens<span class="showcase-dot">.</span>
+        </a>
+        <div class="auth-card">
+          <slot />
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

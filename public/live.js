@@ -43,7 +43,7 @@ window.FunnelLive = (() => {
     const headers={...options.headers};
     if(token) headers.Authorization="Bearer "+token.key;
     if(options.body) headers["Content-Type"]="application/json";
-    const res=await fetch(path,{...options,headers});
+    const res=await fetch(((window.__FUNNELLENS_CONFIG__?.apiBase||"").replace(/\/+$/,""))+path,{...options,headers});
     if(res.status===401 && token && retry && !path.startsWith("/api/auth/")) {
       renewing ||= request("/api/auth/refresh",{method:"POST",body:JSON.stringify({refreshToken:token.refreshToken})},false)
         .then(data=>remember(data.token)).catch(err=>{remember(null);login();throw err;}).finally(()=>{renewing=null;});

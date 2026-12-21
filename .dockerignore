@@ -1,0 +1,11 @@
+node_modules
+.git
+.github
+.astro
+.omp
+.opencode
+.env
+.env.*
+dist
+logs
+*.log

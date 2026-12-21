@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Redirecting...</title>
+    <script is:inline>
+      const params = new URLSearchParams(window.location.search);
+      window.location.replace(params.get('login') === '1' ? '/login' : '/dashboard');
+    </script>
+  </head>
+  <body></body>
+</html>
