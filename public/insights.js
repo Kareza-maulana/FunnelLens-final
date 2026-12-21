@@ -14,7 +14,7 @@ window.LensUI = (() => {
   const box = (html,cls="") => `<section class="vi-box ${cls}">${html}</section>`;
   const grid = (html,cls="") => `<div class="vi-grid ${cls}">${html}</div>`;
   const pair = (a,b,cls="") => `<div class="vi-duo ${cls}">${a}${b}</div>`;
-  const go = (route,title) => `<a class="vi-link" href="#${route}">${safe(title)} ${icon("chevron-right")}</a>`;
+  const go = (route,title) => `<a class="vi-link" href="/dashboard/${route}">${safe(title)} ${icon("chevron-right")}</a>`;
   const tip = (title,copy,cta="",tone="blue",symbol="zap") => `<div class="vi-tip ${tone}"><span class="glyph ${tone}">${icon(symbol)}</span><div><strong>${safe(title)}</strong><p>${safe(copy)}</p></div>${cta}</div>`;
   const stats = items => `<div class="vi-stats">${items.map(([label,value,note])=>`<div><small>${safe(label)}</small><strong>${safe(value)}</strong>${note?`<small>${safe(note)}</small>`:""}</div>`).join("")}</div>`;
   const group = (key,selected,options,label="Pilih metrik") => `<div class="vi-tabs" role="group" aria-label="${safe(label)}">${options.map(([v,t])=>`<button type="button" data-vkey="${key}" data-vval="${safe(v)}" aria-pressed="${String(v)===String(selected)}">${safe(t)}</button>`).join("")}</div>`;
@@ -250,7 +250,7 @@ window.LensUI = (() => {
         stats([["Belanja",cash(row.spendMinor)],["Klik tautan",count(row.linkClicks),rate(row.ctr)+" CTR"],[wa?"Chat":"Pembelian",count(row.metaResults),cash(row.costPerMetaResultMinor)+" / hasil"]])+
         (wa?head("Kualitas lead WhatsApp","Hot dalam 24 jam pertama")+
           stats([["Lead dinilai",count(row.assessed)],["Hot",count(row.hotLeads),cash(row.costPerHotLeadMinor)+" / Hot"],["Closing",count(row.closedLeads),cash(row.costPerClosedLeadMinor)+" / closing"]]):"")+
-        info(safe(row.note))+(wa?go("pipeline","Lihat pipeline"):`<a class="vi-link" data-vi-path="web" href="#funnel">Lihat funnel website ${icon("chevron-right")}</a>`),"vi-detail");
+        info(safe(row.note))+(wa?go("pipeline","Lihat pipeline"):`<a class="vi-link" data-vi-path="web" href="/dashboard/funnel">Lihat funnel website ${icon("chevron-right")}</a>`),"vi-detail");
       return group("channel",m.channel,channels,"Jalur iklan")+tip(text,note,"","blue","layers-2")+pair(chart,detail,"vi-wide")+
         (wa&&live()?info(`${report.ambiguousLeads} lead dengan posisi ambigu · ${report.unattributedLeads} tanpa kecocokan iklan. Hasil Meta terpisah dari konfirmasi tim penjualan.`):"");
     });

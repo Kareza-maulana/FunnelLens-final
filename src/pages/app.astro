@@ -5,7 +5,8 @@
     <title>Redirecting...</title>
     <script is:inline>
       const params = new URLSearchParams(window.location.search);
-      window.location.replace(params.get('login') === '1' ? '/login' : '/dashboard');
+      const section = (window.location.hash || '').replace(/^#/, '');
+      window.location.replace(params.get('login') === '1' ? '/login' : '/dashboard' + (section ? '/' + section : ''));
     </script>
   </head>
   <body></body>

@@ -138,7 +138,7 @@ window.FunnelFeatures = (() => {
     return LensUI.pipelineSummary(rows)+`<section class="panel pipeline-panel">
       <header class="pipeline-toolbar"><h2>Pipeline WhatsApp <span class="pipeline-count">${rows.length} lead</span></h2>
       <div class="pipeline-tools"><button type="button" class="button secondary" id="fl-mode">Menurut minat</button><label class="input-control">${icon("search")}<input id="fl-find" type="search" placeholder="Cari lead atau topik" aria-label="Cari lead"></label>
-      <a class="button secondary" href="#prioritas">Tindak lanjut</a></div></header>
+      <a class="button secondary" href="/dashboard/prioritas">Tindak lanjut</a></div></header>
       <div id="fl-board">${board(rows)}</div></section>`;
   }
 

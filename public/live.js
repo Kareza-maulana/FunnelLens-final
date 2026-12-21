@@ -10,7 +10,7 @@ window.FunnelLive = (() => {
   const pretty=v=>v==null?"—":num(v);
   const rate=v=>v==null?"—":pct(v);
   const money=v=>v==null?"—":new Intl.NumberFormat("id-ID",{style:"currency",currency:bridge.currency||"IDR",maximumFractionDigits:2}).format(v/(bridge.currencyOffset||1));
-  const link=(id,label)=>`<a class="button secondary fl-link" href="#${id}">${label}</a>`;
+  const link=(id,label)=>`<a class="button secondary fl-link" href="/dashboard/${id}">${label}</a>`;
   const content=s=>`<div class="fl-data">${s}</div>`;
   const block=(title,note,html)=>panel(title,note,content(html));
   const row=(label,value)=>`<div class="fl-row"><span>${safe(label)}</span><b>${safe(value??"—")}</b></div>`;
@@ -88,7 +88,8 @@ window.FunnelLive = (() => {
       remember(data.token);
       await connect();
       $("#dialog").close();
-      const destination=requestedDemo && Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):"ringkasan";
+      const current=location.pathname.match(/^\/dashboard\/([^/]+)\/?$/)?.[1]||location.hash.slice(1);
+      const destination=requestedDemo && Object.hasOwn(pages,current)?current:"ringkasan";
       requestedDemo=null;
       routeTo(destination);
     } catch(err) {form.querySelector("small").textContent=err.message;}
@@ -253,7 +254,7 @@ window.FunnelLive = (() => {
     const tired=results?.creatives.find(c=>c.status==="Jenuh");
     if(tired && state.campaign==="all") items.push(["kejenuhan","clapperboard",tired.name+" · CTR turun "+rate(tired.drop),"Frekuensi harian dan biaya per hasil naik. Uji pembuka lain."]);
     if(!items.length) items.push(["tracking","activity","Periksa cakupan pelacakan","Belum ada penurunan yang memenuhi ambang sampel."]);
-    const findings=`<section class="ov-panel"><header class="ov-panel-head"><h2>Insight prioritas</h2><a class="ov-link" href="#peringatan">Peringatan</a></header>
+    const findings=`<section class="ov-panel"><header class="ov-panel-head"><h2>Insight prioritas</h2><a class="ov-link" href="/dashboard/peringatan">Peringatan</a></header>
     <div class="ov-findings">${items.map(([page,symbol,title,note,ch])=>`<button class="ov-finding" data-fl-route="${page}" data-fl-channel="${ch||""}"><span class="ov-finding-mark">${icon(symbol)}</span><span><strong>${safe(title)}</strong><small>${safe(note)}</small></span>${icon("chevron-right")}</button>`).join("")}</div></section>`;
     const rows=campaignRows();
     const mixed=scope().some(c=>c.mixed);
