@@ -323,6 +323,34 @@ window.LensUI = (() => {
         `<div class="vi-results">${head((urgent?"Antrean":"Daftar")+" · "+visible.length+" lead",m.filter?"Filter aktif · "+m.filter:"Pilih lead untuk membuka percakapan dan tahap penjualan.",controls)}${cards?grid(cards):info("Tidak ada kecocokan. Periksa pencarian atau kategori.")}${pager}</div>`+calibration;
     });
   }
+  function speed(data) {
+    const d=data||{};
+    const levels={HOT:"Hot",WARM:"Warm",COLD:"Cold"};
+    const avg=d.avgFirstReplySeconds==null?null:d.avgFirstReplySeconds/60;
+    const buckets=d.buckets||[],total=buckets.reduce((n,b)=>n+(b.count||0),0),max=Math.max(1,...buckets.map(b=>b.count||0));
+    const heat=d.cohortHeatmap;
+    const insight=tip(avg==null?"Waktu balasan belum terukur":"Rata-rata balasan CS "+duration(avg),
+      d.explanation?.text||d.note||(avg==null?"Belum ada lead yang dibalas pada periode ini.":"Dihitung dari lead yang sudah dibalas pada periode ini."),
+      go("prioritas","Lihat prioritas"),avg==null?"orange":"blue","clock-3");
+    const summary=box(head("Ringkasan kecepatan balasan",d.period?.label||"")+
+      stats([["Rata-rata balasan",avg==null?"—":duration(avg),"Sejak chat pertama masuk"],
+        ["Balasan terlama",d.longestWaitMinutes==null?"—":duration(d.longestWaitMinutes),"Jeda CS terlama"],
+        ["Lead tertahan",count(d.stuckLeads),"Belum dibalas > 24 jam"]])+
+      (d.note?info(safe(d.note)):""));
+    const distribution=box(head("Sebaran waktu balasan",total?count(total)+" lead dengan balasan terukur":"Belum ada balasan terukur")+
+      buckets.map(b=>`<div class="vi-compare"><div class="vi-row"><strong>${safe(b.label)}</strong><small>${count(b.count)} lead${total?" · "+pct((b.count||0)/total):""}</small></div>${rail((b.count||0)/max)}</div>`).join(""));
+    const heatmap=heat?box(head("Minat lead menurut kecepatan balasan","Porsi tiap tingkat minat di dalam bucket waktu balasan.")+
+      grid(heat.levels.map(level=>{
+        const cells=(heat.cells||[]).filter(c=>c.level===level);
+        return `<article class="vi-tile"><strong>${safe(levels[level]||level)}</strong>${heat.buckets.map(bucket=>{
+          const cell=cells.find(c=>c.bucket===bucket);
+          return `<div class="vi-compare"><div class="vi-row"><span>${safe(bucket)}</span><b>${cell?pct(cell.share):"—"}</b></div>${rail(cell?.share||0)}<small>${cell?count(cell.leads)+" lead":"—"}</small></div>`;
+        }).join("")}</article>`;
+      }).join(""))):
+      box(head("Minat lead menurut kecepatan balasan","Peta panas muncul bila setiap bucket punya minimal 10 lead.")+
+        info(safe(d.heatmapNote||"Belum cukup data untuk peta panas.")));
+    return insight+pair(summary,distribution,"vi-even")+heatmap;
+  }
   function pipelineSummary(rows) {
     const won=rows.filter(r=>r.stage==="CLOSED"),lost=rows.filter(r=>r.stage==="LOST").length;
     const known=won.filter(r=>r.dealValueMinor!=null);
@@ -486,5 +514,5 @@ window.LensUI = (() => {
     return head("Riwayat jumlah","Pilih titik untuk melihat periode.")+
       trend(data.map(h=>h.value),[],data.map(h=>h.label),count);
   }
-  return {stageTrend,overview,reports,offlineFunnel,funnel,placements,audience,pipelineSummary,offlineAssets,creative,sources,tracking,alerts,twobar,dimensionsView};
+  return {stageTrend,overview,reports,offlineFunnel,funnel,placements,audience,speed,pipelineSummary,offlineAssets,creative,sources,tracking,alerts,twobar,dimensionsView};
 })();

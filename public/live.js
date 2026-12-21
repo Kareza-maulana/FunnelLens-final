@@ -377,6 +377,9 @@ window.FunnelLive = (() => {
     creativeIndex=new Map(all.map(c=>[c.creativeId,c]));
     return LensUI.creative(all.map(c=>({...c,advice:recommendation(c,c.f,c.q)})));
   }
+  async function speedView() {
+    return LensUI.speed(await request("/api/analytics/audience/speed?"+query(false)));
+  }
   async function trackingView() {
     return LensUI.tracking(await request("/api/tracking-health?accountId="+encodeURIComponent(bridge.accountId)));
   }
@@ -416,7 +419,8 @@ window.FunnelLive = (() => {
         if(route==="ringkasan") html=await overviewPage();
         else if(["funnel","kebocoran"].includes(route)) html=await funnelView();
         else if(route==="penempatan") html=FunnelFeatures.penempatan(await placementsData());
-        else if(["lead","pipeline","prioritas","percakapan","kecepatan"].includes(route)){
+        else if(route==="kecepatan") html=await speedView();
+        else if(["lead","pipeline","prioritas","percakapan"].includes(route)){
           const result=await sales(route==="prioritas");
           if(id!==version) return;
           currentLeads=result.rows;
