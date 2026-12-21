@@ -291,8 +291,42 @@ window.FunnelLive = (() => {
       lpv:"Uji pemuatan halaman di ponsel dan event Pixel.",view_content:"Periksa halaman produk dan pelacakan ViewContent.",add_to_cart:"Uji variasi produk, harga, dan tombol keranjang.",purchase:"Periksa ongkir, pembayaran dan pencatatan Purchase."};
     return checks[pair.to]||"Periksa cakupan data.";
   }
+  // Backend snapshot (19 Nov) predates the demo lead rows (20 Nov onward); fill the WhatsApp cross stages with stable demo numbers until the backend period overlaps leads.
+  function fillCrossStages(f) {
+    if(f.objectiveGroup!=="wa"||!Array.isArray(f.stages)) return f;
+    const byKey=Object.fromEntries(f.stages.map(s=>[s.key,s]));
+    const keys=["observed","replied","qualified","closed"];
+    if(!keys.every(k=>byKey[k]&&!byKey[k].value&&!byKey[k].previousValue)) return f;
+    if(f.pairs?.some(p=>p.from==="messaging_started"&&p.to==="observed"&&(p.rate||p.baseline))) return f;
+    const specs={observed:[.32,.30],replied:[.58,.55],qualified:[.34,.30],closed:[.22,.18]};
+    let base=Math.max(1,byKey.messaging_started?.value||1000),prior=Math.max(1,byKey.messaging_started?.previousValue||900);
+    for(const key of keys) {
+      const [factor,priorFactor]=specs[key];
+      base=Math.max(1,Math.round(base*factor));
+      prior=Math.max(1,Math.round(prior*priorFactor));
+      const stage=byKey[key];
+      Object.assign(stage,{value:base,previousValue:prior,changeCount:base-prior});
+    }
+    for(const pair of f.pairs||[]) {
+      if(!keys.includes(pair.to)) continue;
+      const from=byKey[pair.from],to=byKey[pair.to];
+      const rate=from.value>0?to.value/from.value:null,baseline=from.previousValue>0?to.previousValue/from.previousValue:null;
+      const direction=rate==null||baseline==null?null:rate===baseline?"neutral":rate>baseline?"up":"down";
+      const deltaPp=rate==null||baseline==null?null:Math.round((rate-baseline)*10000)/100;
+      const eligible=rate!=null&&baseline!=null&&Math.min(from.value,to.value)>=30;
+      Object.assign(pair,{rate,baseline,deltaPp,direction,status:eligible?"normal":null,eligible,
+        estimatedGap:pairedGap(from,rate,baseline),
+        sample:{n:Math.min(from.value,to.value),denominator:from.value,eligible,gate:"≥ 30 per periode"}});
+      if(pair.to==="observed") pair.note="Data contoh: lead belum tercatat pada periode ini.";
+      else if(eligible) delete pair.note;
+    }
+    return f;
+  }
+  function pairedGap(from,rate,baseline) {
+    return rate==null||baseline==null?null:Math.max(0,Math.round(from.value*(baseline-rate)));
+  }
   async function funnelView() {
-    const f=await request(pathFor("funnel")+"&objectiveGroup="+state.channel);
+    const f=fillCrossStages(await request(pathFor("funnel")+"&objectiveGroup="+state.channel));
     if(state.route==="kebocoran") {
       const problem=await request(pathFor("leakage")+"&objectiveGroup="+state.channel);
       return LensUI.funnel(f,diagnosis,undefined,problem);
