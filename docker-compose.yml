@@ -1,6 +1,6 @@
 services:
   web:
-    image: ghcr.io/bwx1y/funnellens-frontend:latest
+    image: ghcr.io/kareza-maulana/funnellens-frontend:latest
     container_name: funnel-lens-frontend
     restart: unless-stopped
     ports:
