@@ -1,9 +1,0 @@
----
-import DashboardApp from '../../components/DashboardApp.astro';
-export const sections = ["ringkasan","funnel","kebocoran","kecepatan","penempatan","tracking","lead","pipeline","prioritas","percakapan","kreatif","kejenuhan","kualitas","bandingkan","peringatan","laporan","pengaturan"];
-export function getStaticPaths() {
-  return sections.map((section) => ({ params: { section } }));
-}
-const { section } = Astro.params;
----
-<DashboardApp section={section} />

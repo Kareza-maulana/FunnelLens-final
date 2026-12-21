@@ -1,114 +1,195 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { useForm } from '@tanstack/react-form';
+import { useMutation } from '@tanstack/react-query';
 import { register } from '../../lib/auth';
+import { queryClient } from '../../lib/query-client';
 
 export default function RegisterForm() {
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [tenantName, setTenantName] = useState('');
-  const [tenantAddress, setTenantAddress] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError('');
-    if (password !== confirmPassword) {
-      setError('Konfirmasi password tidak cocok');
-      return;
-    }
-    setLoading(true);
-    try {
-      await register({
-        fullName: fullName.trim(),
-        email: email.trim(),
-        password,
-        confirmPassword,
-        tenant: {
-          name: tenantName.trim(),
-          address: tenantAddress.trim() || null,
-        },
-      });
-      window.location.href = `/verify-email?email=${encodeURIComponent(email.trim())}`;
-    } catch (err: any) {
-      setError(err?.message || 'Registrasi gagal');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const mutation = useMutation(
+    {
+      mutationFn: (payload: {
+        fullName: string;
+        email: string;
+        password: string;
+        confirmPassword: string;
+        tenant: { name: string; address: string | null };
+      }) => register(payload),
+      onSuccess: (_data, variables) => {
+        window.location.href = `/verify-email?email=${encodeURIComponent(variables.email)}`;
+      },
+    },
+    queryClient
+  );
+
+  const form = useForm({
+    defaultValues: {
+      fullName: '',
+      email: '',
+      tenantName: '',
+      tenantAddress: '',
+      password: '',
+      confirmPassword: '',
+    },
+    onSubmit: async ({ value }) => {
+      setFormError('');
+      if (value.password !== value.confirmPassword) {
+        setFormError('Konfirmasi password tidak cocok');
+        return;
+      }
+      await mutation
+        .mutateAsync({
+          fullName: value.fullName.trim(),
+          email: value.email.trim(),
+          password: value.password,
+          confirmPassword: value.confirmPassword,
+          tenant: {
+            name: value.tenantName.trim(),
+            address: value.tenantAddress.trim() || null,
+          },
+        })
+        .catch(() => {});
+    },
+  });
+
+  const errorMessage =
+    formError ||
+    (mutation.isError
+      ? mutation.error instanceof Error
+        ? mutation.error.message
+        : 'Registrasi gagal'
+      : '');
 
   return (
-    <form onSubmit={onSubmit}>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        form.handleSubmit();
+      }}
+    >
       <p className="auth-sub">Buat akun &amp; workspace baru</p>
-      {error && <div className="msg-error">{error}</div>}
-      <div className="field">
-        <label htmlFor="fullName">Nama Lengkap</label>
-        <input
-          id="fullName"
-          type="text"
-          required
-          maxLength={150}
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-        />
-      </div>
-      <div className="field">
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          required
-          maxLength={150}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </div>
-      <div className="field">
-        <label htmlFor="tenantName">Nama Bisnis / Tenant</label>
-        <input
-          id="tenantName"
-          type="text"
-          required
-          maxLength={200}
-          value={tenantName}
-          onChange={(e) => setTenantName(e.target.value)}
-        />
-      </div>
-      <div className="field">
-        <label htmlFor="tenantAddress">Alamat Bisnis (opsional)</label>
-        <input
-          id="tenantAddress"
-          type="text"
-          value={tenantAddress}
-          onChange={(e) => setTenantAddress(e.target.value)}
-        />
-      </div>
-      <div className="field">
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          required
-          minLength={6}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </div>
-      <div className="field">
-        <label htmlFor="confirmPassword">Konfirmasi Password</label>
-        <input
-          id="confirmPassword"
-          type="password"
-          required
-          minLength={6}
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-        />
-      </div>
-      <button className="btn" type="submit" disabled={loading}>
-        {loading ? 'Mendaftar...' : 'Daftar'}
-      </button>
+      {errorMessage && (
+        <div className="msg-error" role="alert">
+          {errorMessage}
+        </div>
+      )}
+
+      <form.Field name="fullName">
+        {(field) => (
+          <div className="field">
+            <label htmlFor="fullName">Nama Lengkap</label>
+            <input
+              id="fullName"
+              name={field.name}
+              type="text"
+              required
+              maxLength={150}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="email">
+        {(field) => (
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              name={field.name}
+              type="email"
+              required
+              maxLength={150}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="tenantName">
+        {(field) => (
+          <div className="field">
+            <label htmlFor="tenantName">Nama Bisnis / Tenant</label>
+            <input
+              id="tenantName"
+              name={field.name}
+              type="text"
+              required
+              maxLength={200}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="tenantAddress">
+        {(field) => (
+          <div className="field">
+            <label htmlFor="tenantAddress">Alamat Bisnis (opsional)</label>
+            <input
+              id="tenantAddress"
+              name={field.name}
+              type="text"
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="password">
+        {(field) => (
+          <div className="field">
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              name={field.name}
+              type="password"
+              required
+              minLength={6}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="confirmPassword">
+        {(field) => (
+          <div className="field">
+            <label htmlFor="confirmPassword">Konfirmasi Password</label>
+            <input
+              id="confirmPassword"
+              name={field.name}
+              type="password"
+              required
+              minLength={6}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Subscribe selector={(s) => s.isSubmitting}>
+        {(isSubmitting) => (
+          <button className="btn" type="submit" disabled={isSubmitting || mutation.isPending}>
+            {isSubmitting || mutation.isPending ? 'Mendaftar...' : 'Daftar'}
+          </button>
+        )}
+      </form.Subscribe>
+
       <div className="auth-links">
         <a href="/login">Sudah punya akun? Masuk</a>
       </div>

@@ -1,0 +1,464 @@
+import { useMemo, useState } from 'react';
+import { useForm } from '@tanstack/react-form';
+import { useQuery } from '@tanstack/react-query';
+import { apiGet, getErrorMessage } from '../../../lib/api';
+import {
+  PIPELINE_STAGES,
+  STAGE_LABELS,
+  fetchSalesRows,
+  fmtDate,
+  fmtDuration,
+  fmtInt,
+  fmtMoney,
+  toneForTemp,
+  type LeadItem,
+} from '../../../lib/dashboard';
+import TanStackChart from '../TanStackChart';
+import TanStackTable, { type DashboardColumnDef } from '../TanStackTable';
+import type { DashboardFilterParams } from '../types';
+
+function LoadingBox() {
+  return (
+    <div className="panel" style={{ padding: 24, color: 'var(--muted)' }}>
+      Memuat data audiens...
+    </div>
+  );
+}
+
+function ErrorBox({ err }: { err: unknown }) {
+  return (
+    <div className="vi-tip orange" role="alert">
+      <div>
+        <strong>Gagal memuat data</strong>
+        <p>{getErrorMessage(err)}</p>
+      </div>
+    </div>
+  );
+}
+
+export function LeadSection(f: DashboardFilterParams) {
+  const [filterTemp, setFilterTemp] = useState<string>('ALL');
+  const [filterStage, setFilterStage] = useState<string>('ALL');
+
+  const filterForm = useForm({
+    defaultValues: { temperature: 'ALL', stage: 'ALL' },
+    onSubmit: async ({ value }) => {
+      setFilterTemp(value.temperature);
+      setFilterStage(value.stage);
+    },
+  });
+
+  const leadsQ = useQuery({
+    queryKey: ['leads', f.accountId, filterTemp, filterStage],
+    queryFn: () => {
+      const p: Record<string, any> = { accountId: f.accountId, page_size: 100 };
+      if (filterTemp !== 'ALL') p.temperature = filterTemp;
+      if (filterStage !== 'ALL') p.stage = filterStage;
+      return apiGet<{ items: LeadItem[]; counts?: Record<string, number>; total?: number }>('/api/leads/', p);
+    },
+  });
+
+  if (leadsQ.isLoading) return <LoadingBox />;
+  if (leadsQ.isError) return <ErrorBox err={leadsQ.error} />;
+
+  const items = leadsQ.data?.items || [];
+  const counts = leadsQ.data?.counts || {};
+
+  const cols: DashboardColumnDef<LeadItem>[] = [
+    { accessorKey: 'name', header: 'Nama Lead' },
+    { accessorKey: 'phoneMasked', header: 'WhatsApp', cell: (c) => c.getValue() || '—' },
+    {
+      accessorKey: 'temperature',
+      header: 'Suhu',
+      cell: (c) => (
+        <span className={`chip ${toneForTemp(c.getValue() as string)}`}>{String(c.getValue() || '—')}</span>
+      ),
+    },
+    {
+      accessorKey: 'stage',
+      header: 'Tahap',
+      cell: (c) => STAGE_LABELS[String(c.getValue())] || String(c.getValue() || '—'),
+    },
+    { accessorKey: 'campaignName', header: 'Campaign', cell: (c) => c.getValue() || '—' },
+    {
+      accessorKey: 'waitingMinutes',
+      header: 'Menunggu',
+      cell: (c) => fmtDuration(c.getValue() as number | null),
+    },
+    {
+      accessorKey: 'createdAt',
+      header: 'Masuk',
+      cell: (c) => fmtDate(c.getValue() as string),
+    },
+  ];
+
+  return (
+    <div style={{ display: 'grid', gap: 18 }}>
+      <div className="kpi-grid">
+        <article className="kpi">
+          <span>Total lead</span>
+          <strong>{fmtInt(counts.total ?? leadsQ.data?.total ?? items.length)}</strong>
+          <small className="kpi-foot">Semua suhu</small>
+        </article>
+        <article className="kpi">
+          <span>Hot lead</span>
+          <strong>{fmtInt(counts.hot)}</strong>
+          <small className="kpi-foot">Siap tindak lanjut cepat</small>
+        </article>
+        <article className="kpi">
+          <span>Warm lead</span>
+          <strong>{fmtInt(counts.warm)}</strong>
+          <small className="kpi-foot">Perlu nurturing</small>
+        </article>
+        <article className="kpi">
+          <span>Cold lead</span>
+          <strong>{fmtInt(counts.cold)}</strong>
+          <small className="kpi-foot">Tahap awal</small>
+        </article>
+      </div>
+
+      <section className="vi-results">
+        <form
+          className="fl-row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            filterForm.handleSubmit();
+          }}
+        >
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <filterForm.Field name="temperature">
+              {(field) => (
+                <select
+                  className="select-control"
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  aria-label="Filter suhu"
+                >
+                  <option value="ALL">Semua suhu</option>
+                  <option value="HOT">HOT</option>
+                  <option value="WARM">WARM</option>
+                  <option value="COLD">COLD</option>
+                </select>
+              )}
+            </filterForm.Field>
+
+            <filterForm.Field name="stage">
+              {(field) => (
+                <select
+                  className="select-control"
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  aria-label="Filter tahap"
+                >
+                  <option value="ALL">Semua tahap</option>
+                  {PIPELINE_STAGES.map((st) => (
+                    <option key={st} value={st}>
+                      {STAGE_LABELS[st] || st}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </filterForm.Field>
+
+            <button type="submit" className="button">
+              Terapkan filter
+            </button>
+          </div>
+          <small style={{ color: 'var(--muted)' }}>Klik baris lead untuk ubah tahap atau nilai deal</small>
+        </form>
+
+        <TanStackTable
+          data={items}
+          columns={cols}
+          pageSize={15}
+          searchPlaceholder="Cari nama, nomor, atau campaign..."
+          searchKeys={['name', 'phoneMasked', 'campaignName', 'stage']}
+          onRowClick={(row) => f.onOpenLead(row)}
+        />
+      </section>
+    </div>
+  );
+}
+
+export function PipelineSection(f: DashboardFilterParams) {
+  const params = useMemo(() => {
+    const p: Record<string, any> = { accountId: f.accountId, days: f.days };
+    if (f.campaignId && f.campaignId !== 'all') p.campaignId = f.campaignId;
+    return p;
+  }, [f.accountId, f.days, f.campaignId]);
+
+  const pipeQ = useQuery({
+    queryKey: ['pipeline', params],
+    queryFn: () => fetchSalesRows(f.accountId, params),
+  });
+
+  if (pipeQ.isLoading) return <LoadingBox />;
+  if (pipeQ.isError) return <ErrorBox err={pipeQ.error} />;
+
+  const { rows, closedCount, confirmedValueMinor } = pipeQ.data!;
+  const grouped = PIPELINE_STAGES.map((stage) => ({
+    stage,
+    label: STAGE_LABELS[stage] || stage,
+    items: rows.filter((r) => r.stage === stage),
+  }));
+
+  return (
+    <div style={{ display: 'grid', gap: 18 }}>
+      <div className="kpi-grid">
+        <article className="kpi">
+          <span>Total lead di pipeline</span>
+          <strong>{fmtInt(rows.length)}</strong>
+          <small className="kpi-foot">Klik kartu lead untuk memindahkan tahap</small>
+        </article>
+        <article className="kpi">
+          <span>Lead closed</span>
+          <strong>{fmtInt(closedCount)}</strong>
+          <small className="kpi-foot">Berhasil closing</small>
+        </article>
+        <article className="kpi">
+          <span>Nilai transaksi tercatat</span>
+          <strong>{fmtMoney(confirmedValueMinor, f.currency, f.currencyOffset)}</strong>
+          <small className="kpi-foot">Akumulasi deal pada tahap Closed</small>
+        </article>
+      </div>
+
+      <div className="pipeline-board fl-board" style={{ display: 'grid', gap: 14 }}>
+        {grouped.map((lane) => (
+          <section
+            key={lane.stage}
+            className="pipeline-column panel"
+            style={{ padding: 14, display: 'grid', gap: 10, alignContent: 'start' }}
+          >
+            <div className="pipeline-lane-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3>{lane.label}</h3>
+              <span className="chip neutral">{lane.items.length}</span>
+            </div>
+            {lane.items.length === 0 ? (
+              <p style={{ fontSize: '.8rem', color: 'var(--muted)' }}>Kosong</p>
+            ) : (
+              <div style={{ display: 'grid', gap: 8 }}>
+                {lane.items.slice(0, 12).map((lead) => (
+                  <button
+                    key={lead.id}
+                    type="button"
+                    className="vi-tile"
+                    style={{ textAlign: 'left', cursor: 'pointer' }}
+                    onClick={() => f.onOpenLead(lead)}
+                  >
+                    <div className="vi-row">
+                      <strong className="pipeline-identity">{lead.name}</strong>
+                      <span className={`chip ${toneForTemp(lead.temperature)}`}>{lead.temperature}</span>
+                    </div>
+                    <small>{lead.campaignName || '—'}</small>
+                    {lead.dealValueMinor != null && (
+                      <small style={{ color: 'var(--green)', fontWeight: 600 }}>
+                        {fmtMoney(lead.dealValueMinor, f.currency, f.currencyOffset)}
+                      </small>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function PrioritasSection(f: DashboardFilterParams) {
+  const params = useMemo(() => {
+    const p: Record<string, any> = { accountId: f.accountId, days: f.days };
+    if (f.campaignId && f.campaignId !== 'all') p.campaignId = f.campaignId;
+    return p;
+  }, [f.accountId, f.days, f.campaignId]);
+
+  const prioQ = useQuery({
+    queryKey: ['pipeline', params, 'priority'],
+    queryFn: () => fetchSalesRows(f.accountId, params),
+  });
+
+  if (prioQ.isLoading) return <LoadingBox />;
+  if (prioQ.isError) return <ErrorBox err={prioQ.error} />;
+
+  const activeRows = prioQ.data!.rows
+    .filter((r) => r.stage !== 'CLOSED' && r.stage !== 'LOST')
+    .sort((a, b) => {
+      const rank = (t: string) => (t === 'HOT' ? 3 : t === 'WARM' ? 2 : 1);
+      const diff = rank(b.temperature) - rank(a.temperature);
+      if (diff !== 0) return diff;
+      return (b.waitingMinutes || 0) - (a.waitingMinutes || 0);
+    });
+
+  const hotCount = activeRows.filter((r) => r.temperature === 'HOT').length;
+  const warmCount = activeRows.filter((r) => r.temperature === 'WARM').length;
+  const coldCount = activeRows.filter((r) => r.temperature === 'COLD').length;
+
+  const cols: DashboardColumnDef<LeadItem>[] = [
+    { accessorKey: 'name', header: 'Lead' },
+    {
+      accessorKey: 'temperature',
+      header: 'Prioritas suhu',
+      cell: (c) => <span className={`chip ${toneForTemp(c.getValue() as string)}`}>{String(c.getValue())}</span>,
+    },
+    {
+      accessorKey: 'stage',
+      header: 'Tahap',
+      cell: (c) => STAGE_LABELS[String(c.getValue())] || String(c.getValue()),
+    },
+    {
+      accessorKey: 'waitingMinutes',
+      header: 'Lama menunggu',
+      cell: (c) => fmtDuration(c.getValue() as number | null),
+    },
+    { accessorKey: 'campaignName', header: 'Campaign', cell: (c) => c.getValue() || '—' },
+  ];
+
+  return (
+    <div style={{ display: 'grid', gap: 18 }}>
+      <section className="vi-box">
+        <div className="vi-head">
+          <div>
+            <h2>Komposisi antrean aktif</h2>
+            <p>Lead yang belum mencapai Closed atau Lost</p>
+          </div>
+        </div>
+        <TanStackChart
+          type="bar"
+          ariaLabel="Komposisi prioritas lead"
+          data={[
+            { label: 'HOT', value: hotCount },
+            { label: 'WARM', value: warmCount },
+            { label: 'COLD', value: coldCount },
+          ]}
+          color="#a13925"
+        />
+      </section>
+
+      <section className="vi-results">
+        <div className="vi-head">
+          <div>
+            <h2>Daftar prioritas tindak lanjut</h2>
+            <p>Diurutkan dari lead HOT dan waktu tunggu terlama; klik baris untuk memperbarui status</p>
+          </div>
+        </div>
+        <TanStackTable
+          data={activeRows}
+          columns={cols}
+          pageSize={15}
+          searchPlaceholder="Cari nama lead atau campaign..."
+          searchKeys={['name', 'campaignName', 'temperature']}
+          onRowClick={(row) => f.onOpenLead(row)}
+        />
+      </section>
+    </div>
+  );
+}
+
+export function PercakapanSection(f: DashboardFilterParams) {
+  const params = useMemo(() => {
+    const p: Record<string, any> = { accountId: f.accountId, days: f.days };
+    if (f.campaignId && f.campaignId !== 'all') p.campaignId = f.campaignId;
+    return p;
+  }, [f.accountId, f.days, f.campaignId]);
+
+  const convQ = useQuery({
+    queryKey: ['conversations', params],
+    queryFn: () => apiGet<any>('/api/analytics/audience/conversations', params),
+  });
+
+  const audQ = useQuery({
+    queryKey: ['audience-overview', params],
+    queryFn: () => apiGet<any>('/api/analytics/audience/overview', params),
+  });
+
+  if (convQ.isLoading) return <LoadingBox />;
+  if (convQ.isError) return <ErrorBox err={convQ.error} />;
+
+  const d = convQ.data || {};
+  const counts = (d.counts || []) as Array<{ responseType: string; count: number }>;
+  const sentiment = d.sentiment || {};
+  const dist = (audQ.data?.distribution || []) as Array<{ temperature: string; count: number; share: number | null }>;
+
+  const cols: DashboardColumnDef<any>[] = [
+    { accessorKey: 'responseType', header: 'Kategori respons' },
+    { accessorKey: 'count', header: 'Jumlah lead', cell: (c) => fmtInt(c.getValue() as number) },
+  ];
+
+  return (
+    <div style={{ display: 'grid', gap: 18 }}>
+      <div className="kpi-grid">
+        <article className="kpi">
+          <span>Lead terklasifikasi</span>
+          <strong>{fmtInt(d.classifiedLeads)}</strong>
+          <small className="kpi-foot">{d.period?.label}</small>
+        </article>
+        <article className="kpi">
+          <span>Median waktu respons</span>
+          <strong>{fmtDuration(d.timed?.medianSeconds, 'sec')}</strong>
+          <small className="kpi-foot">{fmtInt(d.timed?.measuredLeads)} lead terukur</small>
+        </article>
+        <article className="kpi">
+          <span>Sentimen positif / netral / negatif</span>
+          <strong>
+            {fmtInt(sentiment.positif)} / {fmtInt(sentiment.netral)} / {fmtInt(sentiment.negatif)}
+          </strong>
+          <small className="kpi-foot">{d.sample?.gate || 'Sample percakapan'}</small>
+        </article>
+      </div>
+
+      {d.note && (
+        <div className="vi-tip">
+          <div>
+            <strong>Status data percakapan</strong>
+            <p>{d.note}</p>
+          </div>
+        </div>
+      )}
+
+      <div className="vi-grid vi-two">
+        <section className="vi-box">
+          <div className="vi-head">
+            <div>
+              <h2>Distribusi jenis respons</h2>
+              <p>Klasifikasi niat percakapan WhatsApp</p>
+            </div>
+          </div>
+          <TanStackChart
+            type="bar"
+            ariaLabel="Distribusi jenis respons"
+            data={counts.map((c) => ({ label: c.responseType, value: c.count || 0 }))}
+            color="#255ccb"
+          />
+        </section>
+
+        <section className="vi-box">
+          <div className="vi-head">
+            <div>
+              <h2>Distribusi suhu audiens</h2>
+              <p>{audQ.data?.note || 'Proporsi Hot / Warm / Cold'}</p>
+            </div>
+          </div>
+          <TanStackChart
+            type="bar"
+            ariaLabel="Distribusi suhu audiens"
+            data={dist.map((x) => ({ label: x.temperature.toUpperCase(), value: x.count || 0 }))}
+            color="#12654f"
+          />
+        </section>
+      </div>
+
+      <section className="vi-results">
+        <h2>Tabel kategori respons</h2>
+        <TanStackTable
+          data={counts}
+          columns={cols}
+          pageSize={10}
+          searchPlaceholder="Cari kategori respons..."
+          searchKeys={['responseType']}
+        />
+      </section>
+    </div>
+  );
+}
