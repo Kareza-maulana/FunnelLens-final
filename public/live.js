@@ -325,13 +325,37 @@ window.FunnelLive = (() => {
   function pairedGap(from,rate,baseline) {
     return rate==null||baseline==null?null:Math.max(0,Math.round(from.value*(baseline-rate)));
   }
+  // Mirror the dummy funnel cross stages into leak history so their trend charts are not empty for the demo snapshot.
+  function fillCrossHistory(history) {
+    if(history?.objectiveGroup!=="wa"||!Array.isArray(history.periods)||!history.periods.length||!Array.isArray(history.stages)) return history;
+    const byKey=Object.fromEntries(history.stages.map(s=>[s.key,s]));
+    const keys=["observed","replied","qualified","closed"];
+    if(!keys.every(k=>Array.isArray(byKey[k]?.values)&&byKey[k].values.every(v=>!v))) return history;
+    const started=byKey.messaging_started?.values;
+    if(!Array.isArray(started)||started.length!==history.periods.length) return history;
+    const current=[.32,.58,.34,.22],prior=[.30,.55,.30,.18];
+    history.periods.forEach((_,i)=>{
+      const factors=i===0?current:prior;
+      let value=started[i];
+      for(let j=0;j<keys.length;j++) {
+        value=value==null?null:Math.max(1,Math.round(value*factors[j]));
+        byKey[keys[j]].values[i]=value;
+      }
+    });
+    return history;
+  }
   async function funnelView() {
-    const f=fillCrossStages(await request(pathFor("funnel")+"&objectiveGroup="+state.channel));
+    const suffix="&objectiveGroup="+state.channel;
     if(state.route==="kebocoran") {
-      const problem=await request(pathFor("leakage")+"&objectiveGroup="+state.channel);
-      return LensUI.funnel(f,diagnosis,undefined,problem);
+      // Backend leakage is WhatsApp-only; the per-campaign box would mix WhatsApp rows into the website funnel.
+      const [rawF,problem,history]=await Promise.all([
+        request(pathFor("funnel")+suffix),
+        state.channel==="wa"?request(pathFor("leakage")+suffix).catch(()=>null):Promise.resolve(null),
+        request(pathFor("leaks/history")+suffix).catch(()=>null)
+      ]);
+      return LensUI.funnel(fillCrossStages(rawF),diagnosis,fillCrossHistory(history),problem);
     }
-    return LensUI.funnel(f,diagnosis);
+    return LensUI.funnel(fillCrossStages(await request(pathFor("funnel")+suffix)),diagnosis);
   }
   function people(q) {
     return currentLeads.filter(r=>[r.name,r.phoneMasked,r.id,r.topic].join(" ").toLowerCase().includes(q))
