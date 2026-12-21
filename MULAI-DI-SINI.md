@@ -10,7 +10,7 @@ Clone repository atau ekstrak ZIP project. Buka terminal di folder yang berisi b
 docker compose -f compose.demo.yml up --build -d
 ```
 
-Buka [Ringkasan simulasi](http://127.0.0.1:3181/?demo=grosir#ringkasan). Aplikasi berjalan di port **3181** agar bisa berdampingan dengan instalasi lokal lama di 3180. Jika diperlukan, gunakan email `demo@funnellens.test` dan sandi `demo123456`, lalu pilih akun Langkah Grosir.
+Buka [landing page FunnelLens](http://127.0.0.1:3181/) lalu klik **Jelajahi demo**. Dashboard [Ringkasan simulasi](http://127.0.0.1:3181/app?demo=grosir#ringkasan) juga dapat diakses langsung. Aplikasi berjalan di port **3181** agar bisa berdampingan dengan instalasi lokal lama di 3180. Jika diperlukan, gunakan email `demo@funnellens.test` dan sandi `demo123456`, lalu pilih akun Langkah Grosir.
 
 Gunakan `compose.demo.yml` untuk demo ini. File tersebut membangun aplikasi dari source code dan mengimpor SQL saat volume PostgreSQL pertama kali dibuat. File `docker-compose.yml` menyediakan konfigurasi layanan pengembangan biasa. Perubahan tersimpan dalam volume demo. Setiap kali container aplikasi dimulai, kunci sesi baru dibuat sehingga kamu mungkin perlu masuk lagi.
 

@@ -97,7 +97,28 @@ export const app = new Elysia()
     // It rewrites successful handler payloads, never the error envelope above.
     .use(envelope)
     .use(routes)
-    .get("/", () => Bun.file(import.meta.dir + "/../public/index.html"))
+    .get("/", ({request}) => {
+        const url = new URL(request.url);
+        if (url.searchParams.has("demo") || url.searchParams.has("login")) {
+            return new Response(null, {status: 302, headers: {Location: "/app" + url.search}});
+        }
+        return Bun.file(import.meta.dir + "/../public/landing.html");
+    })
+    .get("/app", ({request}) => {
+        const url = new URL(request.url);
+        if (url.pathname.endsWith("/")) {
+            return new Response(null, {status: 302, headers: {Location: "/app" + url.search}});
+        }
+        return Bun.file(import.meta.dir + "/../public/index.html");
+    })
+    .get("/landing.css", () => Bun.file(import.meta.dir + "/../public/landing.css"))
+    .get("/landing.js", () => Bun.file(import.meta.dir + "/../public/landing.js"))
+    .get("/landing-assets/jakarta.woff2", () => Bun.file(import.meta.dir + "/../public/landing-assets/jakarta.woff2"))
+    .get("/landing-assets/:filename", ({params, status}) => {
+        const allowed = ["ringkasan.png", "kebocoran.png", "prioritas.png", "kejenuhan.png", "penempatan.png"];
+        if (!allowed.includes(params.filename)) return status(404, "Asset tidak ditemukan");
+        return Bun.file(import.meta.dir + "/../docs/demo/" + params.filename);
+    })
     .get("/features.js", () => Bun.file(import.meta.dir + "/../public/features.js"))
     .get("/features.css", () => Bun.file(import.meta.dir + "/../public/features.css"))
     .get("/insights.js", () => Bun.file(import.meta.dir + "/../public/insights.js"))

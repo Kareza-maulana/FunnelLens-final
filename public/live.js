@@ -124,9 +124,11 @@ window.FunnelLive = (() => {
     if(repaint) render();
   }
   async function start() {
-    const demo=new URLSearchParams(location.search).get("demo");
+    const params=new URLSearchParams(location.search);
+    const demo=params.get("demo");
+    const openLogin=params.has("login");
     requestedDemo=demo==="grosir"?scenarioId:demo==="server"?demoId:null;
-    if(requestedDemo)history.replaceState(null,"",location.pathname+location.hash);
+    if(requestedDemo||openLogin)history.replaceState(null,"",location.pathname+location.hash);
     try {
       const saved=sessionStorage.getItem(sessionKey);
       if(saved && location.protocol!=="file:") {remember(JSON.parse(saved));await connect();}
@@ -136,6 +138,8 @@ window.FunnelLive = (() => {
     if (!bridge.live && requestedDemo && location.protocol!=="file:") {
       login();
       $("#dialog [data-local-demo]").click();
+    } else if (!bridge.live && openLogin && location.protocol!=="file:") {
+      login();
     }
   }
   const query=(campaign=true)=>new URLSearchParams({accountId:bridge.accountId,days:state.days,

@@ -2,11 +2,13 @@
 
 FunnelLens adalah aplikasi analitik Meta Ads dan pipeline penjualan berbasis web yang membantu pengiklan menelusuri perjalanan calon pelanggan dari iklan menuju closing. Dashboard menggabungkan performa iklan, percakapan WhatsApp, konversi website, dan hasil penjualan yang dikonfirmasi.
 
-![Ringkasan simulasi Langkah Grosir](docs/demo/ringkasan.png)
+![Landing page FunnelLens](docs/demo/landing.png)
 
 ## Demo interaktif Langkah Grosir
 
 Dataset sintetis berisi 120 hari penayangan, 5 campaign, 15 materi iklan, 3.864 lead, 18.687 pesan, dan 772 closing. Skenario ini memperlihatkan kebocoran balasan CS dan checkout, tiga materi jenuh, penempatan dengan kualitas lead berbeda, serta calon pembeli yang membutuhkan tindak lanjut.
+
+![Ringkasan simulasi Langkah Grosir](docs/demo/ringkasan.png)
 
 Jalankan Docker Desktop dalam mode Linux containers, lalu:
 
@@ -14,7 +16,7 @@ Jalankan Docker Desktop dalam mode Linux containers, lalu:
 docker compose -f compose.demo.yml up --build -d
 ```
 
-Buka [demo Langkah Grosir](http://127.0.0.1:3181/?demo=grosir#ringkasan). Jika diperlukan, masuk dengan `demo@funnellens.test` dan `demo123456`. Data contoh dimuat saat volume basis data dibuat pertama kali.
+Buka [landing page FunnelLens](http://127.0.0.1:3181/) dan pilih **Jelajahi demo** untuk masuk ke dashboard Langkah Grosir. Jika diperlukan, masuk dengan `demo@funnellens.test` dan `demo123456`. Data contoh dimuat saat volume basis data dibuat pertama kali.
 
 - [Panduan instalasi dan demo](MULAI-DI-SINI.md)
 - [Panduan membaca insight FunnelLens](docs/FunnelLens-lokal.md)

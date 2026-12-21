@@ -1226,7 +1226,7 @@ function renderShell() {
     <nav aria-label="Menu aplikasi">${navLink("ringkasan","Ringkasan","layout-dashboard")}
     <span class="nav-caption separate">Analisis</span>${navGroups.map(group=>`<details class="nav-group" data-nav="${group.id}" ${openNav.has(group.id)?"open":""}><summary>${icon(group.icon)}<span>${group.label}</span>${icon("chevron-down","nav-caret")}</summary><div class="nav-children">${group.tabs.map(([id,label])=>`<a href="#${id}" ${state.route===id?'aria-current="page"':""}>${label}</a>`).join("")}</div></details>`).join("")}
     <div class="nav-divider"></div>${secondary.map(([id,label,symbol])=>navLink(id,label,symbol,id==="peringatan"&&unread?`<span class="nav-count">${unread}</span>`:"")).join("")}</nav>
-    <div class="sidebar-bottom"><button class="help-link" data-action="about">${icon("circle-help")} Tentang FunnelLens</button></div>`;
+    <div class="sidebar-bottom">${location.protocol!=="file:"?'<a class="help-link" href="/">Beranda produk</a>':""}<button class="help-link" data-action="about">${icon("circle-help")} Tentang FunnelLens</button></div>`;
   const accountOptions=funnelBridge.live ? FunnelLive.options() : [["demo","Akun Iklan ABT"],["empty","Akun baru"],...(location.protocol==="file:"?[]:[["login","Masuk ke workspace"]])].map(([id,label])=>`<option value="${id}" ${state.account===id?"selected":""}>${label}</option>`).join("");
   $("#sidebar").querySelectorAll("[data-nav]").forEach(group=>{
     group.addEventListener("toggle",()=>{

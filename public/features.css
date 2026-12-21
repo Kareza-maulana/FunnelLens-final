@@ -24,3 +24,8 @@
 .fl-modules {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:16px}
 @media(max-width:1050px){.fl-board {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.fl-board {grid-template-columns:minmax(0,1fr)}.fl-kpis strong{overflow-wrap:anywhere}.page-tabs{max-width:100%;overflow:auto}.fl-form{max-width:100%}}
+.sidebar-bottom:has(a.help-link) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}

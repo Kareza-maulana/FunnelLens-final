@@ -4,7 +4,8 @@ const business=process.env.FUNNELLENS_DEMO==="grosir";
 const capture=process.env.FUNNELLENS_SCREENSHOTS;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,headless:true,args:["--disable-gpu","--disable-background-networking"]});
- const url=new URL("/",process.env.FUNNELLENS_DEMO_URL||"http://127.0.0.1:3180/").href;
+ const origin=new URL("/",process.env.FUNNELLENS_DEMO_URL||"http://127.0.0.1:3180/").href;
+ const url=new URL("/app",origin).href;
  const routes="ringkasan funnel kebocoran kecepatan penempatan tracking lead pipeline prioritas percakapan kreatif kejenuhan kualitas bandingkan peringatan laporan pengaturan".split(" ");
  let issues=0,checks=0,visits=0,requests=0;
  const error=(...t)=>{issues++;console.log("ERROR",...t)};
@@ -13,7 +14,7 @@ const capture=process.env.FUNNELLENS_SCREENSHOTS;
    const page=await browser.newPage({viewport:{width:1440,height:960}});
    page.setDefaultTimeout(7500);
    page.on("pageerror",e=>error(e.message,e.stack?.slice(0,230)));
-   page.on("response",r=>{if(r.url().startsWith(url+"api/"))requests++;if(r.status()>=400&&r.url().startsWith(url))error(r.status(),r.url())});
+   page.on("response",r=>{if(r.url().startsWith(origin+"api/"))requests++;if(r.status()>=400&&r.url().startsWith(origin))error(r.status(),r.url())});
    await page.goto(url+(live?business?"?demo=grosir#kebocoran":"?demo=server":""));
    if(live)await page.waitForFunction(s=>document.querySelector("#account")?.value===(s?"act_demo_grosir":"act_demo_funnellens") && document.querySelector(".vi-trend"),business);
    if(live && business && !await page.locator(".vi-step.warn").count())error("no WA leak");
