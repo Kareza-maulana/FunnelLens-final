@@ -36,8 +36,15 @@ window.FunnelLive = (() => {
   function remember(next) {
     snapshots.clear();
     token=next;
-    if(next) sessionStorage.setItem(sessionKey,JSON.stringify(next));
-    else sessionStorage.removeItem(sessionKey);
+    if(next) {
+      sessionStorage.setItem(sessionKey,JSON.stringify(next));
+      localStorage.setItem("fl_access_token",next.key);
+      if(next.refreshToken) localStorage.setItem("fl_refresh_token",next.refreshToken);
+    } else {
+      sessionStorage.removeItem(sessionKey);
+      localStorage.removeItem("fl_access_token");
+      localStorage.removeItem("fl_refresh_token");
+    }
   }
   async function fetchData(path,options={},retry=true) {
     const headers={...options.headers};
@@ -91,7 +98,13 @@ window.FunnelLive = (() => {
       '<option value="logout">Keluar ke simulasi</option>';
   }
   async function connect() {
-    accounts=await request("/api/analytics/accounts");
+    let selected=null;
+    try { selected=await request("/api/meta/accounts/selected"); } catch(err) {}
+    if(selected?.id) accounts=[selected];
+    else {
+      const data=await request("/api/meta/accounts");
+      accounts=Array.isArray(data)?data:data.accounts||[];
+    }
     bridge.live=true;
     state.account="api";
     const preferred=requestedDemo||sessionStorage.getItem("fl.account");
@@ -130,8 +143,10 @@ window.FunnelLive = (() => {
     requestedDemo=demo==="grosir"?scenarioId:demo==="server"?demoId:null;
     if(requestedDemo||openLogin)history.replaceState(null,"",location.pathname+location.hash);
     try {
+      const access=localStorage.getItem("fl_access_token");
       const saved=sessionStorage.getItem(sessionKey);
-      if(saved && location.protocol!=="file:") {remember(JSON.parse(saved));await connect();}
+      if(access) {remember({key:access,refreshToken:localStorage.getItem("fl_refresh_token")});await connect();}
+      else if(saved && location.protocol!=="file:") {remember(JSON.parse(saved));await connect();}
     } catch(err) {remember(null);toast(err.message);}
     readRoute();
     if(bridge.live)requestedDemo=null;
@@ -144,7 +159,57 @@ window.FunnelLive = (() => {
   }
   const query=(campaign=true)=>new URLSearchParams({accountId:bridge.accountId,days:state.days,
     ...(campaign&&state.campaign!=="all"?{campaignId:state.campaign}:{})}).toString();
-  const sales=(active=false)=>request("/api/analytics/audience/sales?"+query()+(active?"&scope=active":""));
+  function salesRow(r) {
+    const stage=r.stage||"CHAT_STARTED",closed=stage==="CLOSED",lost=stage==="LOST";
+    const level=r.temperature||r.level,waiting=r.waitingMinutes??null;
+    const priority=r.priority||(closed||lost?"SELESAI":level==="HOT"||stage==="CLOSING"?"SEGERA":level==="WARM"||stage==="QUALIFIED"?"TINGGI":"NORMAL");
+    return {
+      id:r.leadId??r.id,name:r.name,phoneMasked:r.phoneMasked,temperature:level,stage,
+      campaignId:r.campaignId,campaignName:r.campaignName,creativeId:r.creativeId,creativeName:r.creativeName,
+      responseType:r.responseType,topic:r.topic,quote:r.quote,reason:r.reason,confidence:r.confidence,
+      waitingMinutes:waiting,firstSeenAt:r.firstSeenAt||r.createdAt,firstRepliedAt:r.firstRepliedAt,
+      priority,
+      priorityReason:r.priorityReason||(closed?"Closing terkonfirmasi":lost?"Lead tidak jadi":waiting!=null?`Menunggu balasan CS selama ${waiting} menit.`:"Perlu tindak lanjut."),
+      nextAction:r.nextAction||(closed?"Tindak lanjut selesai.":lost?"Arsipkan lead.":level==="HOT"?"Hubungi untuk konfirmasi kebutuhan dan penawaran.":"Tanyakan kebutuhan dan jadwalkan tindak lanjut."),
+      dealValueMinor:r.dealValueMinor??null,updatedAt:r.updatedAt||r.firstSeenAt||r.createdAt,
+      stageHistory:r.stageHistory||[],trail:r.trail||[]
+    };
+  }
+  async function salesData(active=false) {
+    let rows=[];
+    try {
+      const data=await request("/api/analytics/audience/pipeline?"+query());
+      rows=(data.rows||[]).map(salesRow);
+    } catch(err) {}
+    if(!rows.length) {
+      const data=await request("/api/leads/?"+new URLSearchParams({accountId:bridge.accountId,page_size:"100"}));
+      rows=(data.items||[]).map(salesRow);
+    }
+    if(active) rows=rows.filter(r=>!["CLOSED","LOST"].includes(r.stage));
+    const closed=rows.filter(r=>r.stage==="CLOSED");
+    return {rows,summary:{closed:closed.length,confirmedValueMinor:closed.reduce((n,r)=>n+(r.dealValueMinor||0),0)}};
+  }
+  const sales=(active=false)=>salesData(active);
+  async function dailyData() {
+    const summary=await request("/api/analytics/summary?"+query(false));
+    const period=summary.period||{},previous=summary.previousPeriod||{};
+    const id=state.campaign==="all"?"all":state.campaign;
+    const name=state.campaign==="all"?"Semua campaign":(summary.campaigns||[]).find(c=>c.campaignId===state.campaign)?.name||"Campaign";
+    const rows=series=>(series||[]).map(d=>({id,name,channel:"wa",date:d.date,spend:d.spendMinor||0,
+      impressions:0,clicks:d.clicks||0,chats:d.leads||0}));
+    return {period:{...period,previousSince:previous.since,previousUntil:previous.until},
+      daily:[...rows(summary.series?.previous),...rows(summary.series?.current)]};
+  }
+  async function placementsData() {
+    const data=await request("/api/analytics/audience/segments?"+query());
+    const placements=(data.placements||[]).map(p=>({...p,objectiveGroup:"wa",
+      impressions:p.impressions??0,linkClicks:p.linkClicks??0,
+      ctr:p.impressions?p.linkClicks/p.impressions:null,
+      metaResults:p.leads??0,comparable:(p.leads??0)>=10,
+      costPerMetaResultMinor:p.leads?Math.round((p.spendMinor||0)/p.leads):null,
+      eligible:(p.hotLeads??0)>0,assessed:p.leads??null,closedLeads:null,costPerClosedLeadMinor:null}));
+    return {placements,currencyOffset:bridge.currencyOffset,ambiguousLeads:0,unattributedLeads:0};
+  }
   const pathFor=route=>"/api/analytics/"+route+"?"+query();
   function updateSeries(data) {
     const {period,daily}=data;
@@ -226,9 +291,8 @@ window.FunnelLive = (() => {
   async function funnelView() {
     const f=await request(pathFor("funnel")+"&objectiveGroup="+state.channel);
     if(state.route==="kebocoran") {
-      const [history,problem]=await Promise.all(["leaks/history","leakage"].map(endpoint=>
-        request(pathFor(endpoint)+"&objectiveGroup="+state.channel)));
-      return LensUI.funnel(f,diagnosis,history,problem);
+      const problem=await request(pathFor("leakage")+"&objectiveGroup="+state.channel);
+      return LensUI.funnel(f,diagnosis,undefined,problem);
     }
     return LensUI.funnel(f,diagnosis);
   }
@@ -285,12 +349,12 @@ window.FunnelLive = (() => {
       else if(route==="tracking") html=await trackingView();
       else if(route==="peringatan") html=await alertsView();
       else {
-        const data=await request("/api/analytics/daily?"+query(false));
+        const data=await dailyData();
         if(id!==version) return;
         updateSeries(data);
         if(route==="ringkasan") html=await overviewPage();
         else if(["funnel","kebocoran"].includes(route)) html=await funnelView();
-        else if(route==="penempatan") html=FunnelFeatures.penempatan(await request(pathFor("placements")));
+        else if(route==="penempatan") html=FunnelFeatures.penempatan(await placementsData());
         else if(["lead","pipeline","prioritas","percakapan","kecepatan"].includes(route)){
           const result=await sales(route==="prioritas");
           if(id!==version) return;

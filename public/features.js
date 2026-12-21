@@ -191,6 +191,8 @@ window.FunnelFeatures = (() => {
       if (live()) {
         const data=await bridge().request("/api/leads/"+encodeURIComponent(id));
         r={...r,...data,...data.followUp,reason:data.latestAssessment?.reason,quote:data.latestAssessment?.quote};
+        r.stageHistory=r.stageHistory?.length?r.stageHistory:[{stage:r.stage,at:data.latestAssessment?.at||new Date().toISOString(),reason:data.latestAssessment?.reason||"Tahap saat ini"}];
+        r.nextAction=r.nextAction||"Periksa percakapan dan lanjutkan tindak lanjut.";
       } else r=demoSale(leads.find(x=>x.id===id),demoHistory());
       const timeline=r.stageHistory.map(x=>`<li>${dateText(x.at)} · ${stages[x.stage]} ${safe(x.reason)}</li>`).join("");
       const messages=r.trail.map(m=>`<p class="vi-chat ${m.direction==="INBOUND"?"in":"out"}"><b>${m.direction==="INBOUND"?"Lead":"CS"}</b> · ${safe(m.body||"Isi tidak tersedia")}${m.at?`<small class="vi-chat-date">${dateText(m.at)}</small>`:""}</p>`).join("");

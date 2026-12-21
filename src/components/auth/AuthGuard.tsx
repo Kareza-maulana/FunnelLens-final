@@ -38,7 +38,13 @@ export default function AuthGuard() {
       <span>{user}</span>
       <button
         type="button"
-        onClick={() => logout().then(() => (window.location.href = '/login'))}
+        onClick={() =>
+          logout().finally(() => {
+            sessionStorage.removeItem('funnellens.api.session');
+            sessionStorage.removeItem('fl.account');
+            window.location.href = '/login';
+          })
+        }
         style={{
           background: '#ef4444',
           color: '#fff',
