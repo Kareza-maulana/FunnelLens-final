@@ -222,7 +222,7 @@ export function KualitasSection(f: DashboardFilterParams) {
   const params = useParams(f);
   const qualityQ = useQuery({
     queryKey: ['creative-quality', params],
-    queryFn: () => apiGet<any>('/api/analytics/creatives/quality', params),
+    queryFn: () => apiGet<any>('/api/analytics/creatives/lead-quality', params),
   });
 
   if (qualityQ.isLoading) return <LoadingBox />;

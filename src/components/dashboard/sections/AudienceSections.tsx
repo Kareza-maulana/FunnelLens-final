@@ -370,7 +370,7 @@ export function PercakapanSection(f: DashboardFilterParams) {
 
   const audQ = useQuery({
     queryKey: ['audience-overview', params],
-    queryFn: () => apiGet<any>('/api/analytics/audience/overview', params),
+    queryFn: () => apiGet<any>('/api/analytics/audience/', params),
   });
 
   if (convQ.isLoading) return <LoadingBox />;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, apiBlob, apiGet, getErrorMessage } from '../../../lib/api';
+import { api, apiGet, getErrorMessage } from '../../../lib/api';
 import {
   fmtDate,
   fmtInt,
@@ -139,21 +139,17 @@ export function LaporanSection(f: DashboardFilterParams) {
 
   const exportMutation = useMutation({
     mutationFn: async (opts: { temperature: string; stage: string }) => {
-      const p: Record<string, any> = { accountId: f.accountId };
+      const p: Record<string, any> = { accountId: f.accountId, page_size: 100 };
       if (opts.temperature !== 'ALL') p.temperature = opts.temperature;
       if (opts.stage !== 'ALL') p.stage = opts.stage;
-      try {
-        return await apiBlob('/api/leads/export.csv', p);
-      } catch {
-        const res = await apiGet<{ items: any[] }>('/api/leads/', { ...p, page_size: 100 });
-        const rows = res?.items || [];
-        const headers = ['id', 'name', 'phoneMasked', 'temperature', 'stage', 'campaignName', 'createdAt'];
-        const csv = [
-          headers.join(','),
-          ...rows.map((r) => headers.map((h) => JSON.stringify(r[h] ?? '')).join(',')),
-        ].join('\n');
-        return new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      }
+      const res = await apiGet<{ items: any[] }>('/api/leads/', p);
+      const rows = res?.items || [];
+      const headers = ['id', 'name', 'phoneMasked', 'temperature', 'stage', 'campaignName', 'createdAt'];
+      const csv = [
+        headers.join(','),
+        ...rows.map((r) => headers.map((h) => JSON.stringify(r[h] ?? '')).join(',')),
+      ].join('\n');
+      return new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     },
     onSuccess: (blob) => {
       const url = URL.createObjectURL(blob);
@@ -300,7 +296,14 @@ export function PengaturanSection(f: DashboardFilterParams) {
 
   const syncMutation = useMutation({
     mutationFn: async (days: number) => {
-      const res = await api.post('/api/meta/sync', { accountId: f.accountId, days });
+      const until = new Date().toISOString().slice(0, 10);
+      const since = new Date(Date.now() - Math.max(1, days) * 86400_000).toISOString().slice(0, 10);
+      const res = await api.post('/api/meta/sync/insights', {
+        accountId: f.accountId,
+        since,
+        until,
+        includeBreakdowns: true,
+      });
       return res.data;
     },
     onSuccess: () => {

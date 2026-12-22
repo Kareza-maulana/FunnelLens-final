@@ -348,7 +348,7 @@ export function FunnelSection(f: DashboardFilterParams) {
   const historyQ = useQuery({
     queryKey: ['funnel-history', params],
     queryFn: async () =>
-      fillCrossHistory(await apiGet<FunnelHistoryResponse>('/api/analytics/funnel/history', params)),
+      fillCrossHistory(await apiGet<FunnelHistoryResponse>('/api/analytics/leaks/history', params)),
   });
 
   if (funnelQ.isLoading) return <LoadingBox />;
@@ -468,7 +468,7 @@ export function KebocoranSection(f: DashboardFilterParams) {
 
   const leakQ = useQuery({
     queryKey: ['leaks', params],
-    queryFn: () => apiGet<any>('/api/analytics/leaks', params),
+    queryFn: () => apiGet<any>('/api/analytics/leakage', params),
   });
 
   const histQ = useQuery({
@@ -581,7 +581,7 @@ export function KecepatanSection(f: DashboardFilterParams) {
   const params = useQueryArgs(f, false);
   const speedQ = useQuery({
     queryKey: ['speed', params],
-    queryFn: () => apiGet<any>('/api/analytics/speed', params),
+    queryFn: () => apiGet<any>('/api/analytics/audience/speed', params),
   });
 
   if (speedQ.isLoading) return <LoadingBox />;
@@ -721,7 +721,7 @@ export function PenempatanSection(f: DashboardFilterParams) {
 export function TrackingSection(f: DashboardFilterParams) {
   const trackQ = useQuery({
     queryKey: ['tracking-health', f.accountId, f.days],
-    queryFn: () => apiGet<any>('/api/analytics/tracking-health', { accountId: f.accountId, days: f.days }),
+    queryFn: () => apiGet<any>('/api/tracking-health/', { accountId: f.accountId, days: f.days }),
   });
 
   if (trackQ.isLoading) return <LoadingBox />;

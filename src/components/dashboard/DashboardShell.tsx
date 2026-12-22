@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { apiGet } from '../../lib/api';
+import { api, apiGet } from '../../lib/api';
 import { clearTokens, getTokens, logout } from '../../lib/auth';
 import {
   NAV_GROUPS,
@@ -246,12 +246,17 @@ function DashboardShellInner({ section }: { section: SectionId }) {
     queryKey: ['accounts'],
     enabled: Boolean(profileQ.data),
     queryFn: async () => {
+      let selected: any = null;
       try {
-        const list = await apiGet<any[]>('/api/accounts/');
-        if (Array.isArray(list) && list.length) return list;
+        selected = await apiGet<any>('/api/meta/accounts/selected');
       } catch {}
-      const sel = await apiGet<any>('/api/accounts/selected').catch(() => null);
-      return sel ? [sel] : [];
+      let list: any[] = [];
+      try {
+        const res = await apiGet<any>('/api/meta/accounts');
+        list = Array.isArray(res) ? res : res?.accounts || [];
+      } catch {}
+      if (!list.length && selected?.id) return [selected];
+      return list;
     },
   });
 
@@ -467,8 +472,12 @@ function DashboardShellInner({ section }: { section: SectionId }) {
                 <select
                   value={accountId}
                   onChange={(e) => {
-                    setSelectedAccountId(e.target.value);
+                    const nextId = e.target.value;
+                    setSelectedAccountId(nextId);
                     setCampaignId('all');
+                    if (nextId) {
+                      api.post('/api/meta/accounts/select', { accountId: nextId }).catch(() => {});
+                    }
                   }}
                   aria-label="Akun iklan"
                 >
@@ -583,11 +592,14 @@ function DashboardShellInner({ section }: { section: SectionId }) {
               </nav>
             )}
 
-            {accountId ? (
+            {accountId || section === 'pengaturan' ? (
               <SectionView section={section} params={filterParams} />
             ) : (
-              <div className="panel" style={{ padding: 24 }}>
+              <div className="panel" style={{ padding: 24, display: 'grid', gap: 12, justifyItems: 'start' }}>
                 <p>Belum ada Ad Account aktif pada workspace ini.</p>
+                <a className="button primary" href={sectionHref('pengaturan')}>
+                  Buka Pengaturan
+                </a>
               </div>
             )}
           </main>
