@@ -1,3 +1,112 @@
+---
+const apiBase = (
+  import.meta.env.PUBLIC_API_BASE ||
+  process.env.PUBLIC_API_BASE ||
+  'https://api-funnelens.bwx1y.my.id'
+).replace(/\/+$/, '');
+const demoEmail = import.meta.env.LANDING_DEMO_EMAIL || process.env.LANDING_DEMO_EMAIL || '';
+const demoPassword = import.meta.env.LANDING_DEMO_PASSWORD || process.env.LANDING_DEMO_PASSWORD || '';
+
+const intFmt = new Intl.NumberFormat('id-ID');
+const pctFmt = (v?: number | null) =>
+  v == null || !Number.isFinite(v)
+    ? '—'
+    : `${new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v * 100)}%`;
+const capWord = (s?: string) =>
+  (s || '').replace(/_/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase());
+
+let stats = {
+  fromBackend: false,
+  accountName: 'Simulasi Langkah Grosir',
+  days: '30',
+  totalLeads: '3.864',
+  measuredChats: '18.687',
+  closingLeads: '772',
+  unrepliedHot: '4',
+  leakageText: '86,6% → 68,8%',
+  leakageNote: 'Rasio konversi funnel pada akun contoh',
+  fatigueText: '3 materi jenuh',
+  placementText: '6 posisi',
+  topPlacement: 'Facebook Story',
+};
+
+if (demoEmail && demoPassword) {
+  try {
+    const loginRes = await fetch(`${apiBase}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: demoEmail, password: demoPassword }),
+    });
+    const loginJson: any = loginRes.ok ? await loginRes.json() : null;
+    const token = loginJson?.data?.token?.key;
+
+    if (token) {
+      const headers = { authorization: `Bearer ${token}` };
+      const getJson = async (path: string) => {
+        const res = await fetch(`${apiBase}${path}`, { headers });
+        if (!res.ok) return null;
+        const j: any = await res.json();
+        return j?.data ?? j;
+      };
+
+      const selected = await getJson('/api/meta/accounts/selected');
+      const accountId = selected?.id;
+
+      if (accountId) {
+        const [summary, leakage, fatigue, latestLeads, closingRes, closedRes, segments] = await Promise.all([
+          getJson(`/api/analytics/summary?accountId=${encodeURIComponent(accountId)}&days=30`),
+          getJson(`/api/analytics/leakage?accountId=${encodeURIComponent(accountId)}&days=30`),
+          getJson(`/api/analytics/creatives/fatigue?accountId=${encodeURIComponent(accountId)}&days=30`),
+          getJson(`/api/leads/?accountId=${encodeURIComponent(accountId)}&page=1&page_size=5&sortBy=createdAt&dir=desc`),
+          getJson(`/api/leads/?accountId=${encodeURIComponent(accountId)}&stage=CLOSING&page=1&page_size=5`),
+          getJson(`/api/leads/?accountId=${encodeURIComponent(accountId)}&stage=CLOSED&page=1&page_size=5`),
+          getJson(`/api/analytics/audience/segments?accountId=${encodeURIComponent(accountId)}&days=30`),
+        ]);
+
+        const latestUntil = latestLeads?.items?.[0]?.createdAt?.slice(0, 10);
+        const conv = await getJson(
+          `/api/analytics/audience/conversations?accountId=${encodeURIComponent(accountId)}&days=30${latestUntil ? `&until=${latestUntil}` : ''}`,
+        );
+
+        const totalLeadsCount = latestLeads?.total ?? latestLeads?.meta?.total ?? conv?.classifiedLeads;
+        const measuredCount = conv?.timed?.measuredLeads ?? conv?.classifiedLeads;
+        const closedTotal = closedRes?.total ?? closedRes?.meta?.total ?? 0;
+        const closingTotal = closingRes?.total ?? closingRes?.meta?.total ?? 0;
+        const fatiguedCount = Array.isArray(fatigue?.creatives)
+          ? fatigue.creatives.filter((c: any) => c.status === 'Jenuh').length
+          : null;
+        const placements = Array.isArray(segments?.placements) ? segments.placements : [];
+        const topPl = placements[0];
+
+        stats = {
+          fromBackend: true,
+          accountName: selected?.name || 'Demo Ad Account',
+          days: intFmt.format(summary?.period?.days || 30),
+          totalLeads: totalLeadsCount != null ? intFmt.format(totalLeadsCount) : stats.totalLeads,
+          measuredChats: measuredCount != null ? intFmt.format(measuredCount) : stats.measuredChats,
+          closingLeads: intFmt.format(closedTotal > 0 ? closedTotal : closingTotal),
+          unrepliedHot: intFmt.format(summary?.unrepliedHotLeads?.length || 0),
+          leakageText:
+            leakage?.baseline != null && leakage?.rate != null
+              ? `${pctFmt(leakage.baseline)} → ${pctFmt(leakage.rate)}`
+              : stats.leakageText,
+          leakageNote: leakage?.transition
+            ? `Transisi ${leakage.transition.replace('→', ' → ').replace(/_/g, ' ')}`
+            : stats.leakageNote,
+          fatigueText:
+            fatiguedCount != null ? `${intFmt.format(fatiguedCount)} materi jenuh` : stats.fatigueText,
+          placementText: placements.length ? `${intFmt.format(placements.length)} posisi` : stats.placementText,
+          topPlacement: topPl
+            ? `${capWord(topPl.publisherPlatform)} ${capWord(topPl.platformPosition)}`
+            : stats.topPlacement,
+        };
+      }
+    }
+  } catch {
+    // Keep fallback stats if backend is unavailable during static build
+  }
+}
+---
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -7,6 +116,13 @@
   <meta name="description" content="FunnelLens membantu pengiklan membaca performa Meta Ads, memahami pipeline penjualan WhatsApp dan website, serta mengetahui peluang closing.">
   <title>FunnelLens — Dari iklan hingga closing</title>
   <link rel="stylesheet" href="/landing.css">
+  <script is:inline>
+    try {
+      if (localStorage.getItem("fl_access_token") || localStorage.getItem("fl_refresh_token")) {
+        document.documentElement.classList.add("is-logged-in");
+      }
+    } catch {}
+  </script>
   <script>
     // Existing dashboard links used hashes at the site root before the landing page was added.
     const dashboardRoutes = ["ringkasan","funnel","kebocoran","kecepatan","penempatan","tracking","lead","pipeline","prioritas","percakapan","kreatif","kejenuhan","kualitas","bandingkan","peringatan","laporan","pengaturan"];
@@ -62,14 +178,14 @@
         </div>
         <div class="hero-visual">
           <div class="visual-orbit" aria-hidden="true"></div>
-          <div class="visual-header"><span>Ikhtisar bisnis</span><span class="data-tag"><span></span> Data simulasi</span></div>
+          <div class="visual-header"><span>Ikhtisar bisnis</span><span class="data-tag"><span></span> {stats.fromBackend ? 'Data backend' : 'Data simulasi'}</span></div>
           <figure class="hero-screen browser-frame">
             <div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i><span>FunnelLens / Ringkasan</span></div>
             <img src="/landing-assets/ringkasan.png" alt="Dashboard FunnelLens menampilkan belanja iklan, klik, chat, pembelian, closing dan insight prioritas." width="1440" height="960" fetchpriority="high">
           </figure>
           <div class="floating-insight">
             <span class="insight-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M5 6h22v15H14l-6 5v-5H5V6Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="11" cy="13" r="1.4" fill="currentColor"/><circle cx="16" cy="13" r="1.4" fill="currentColor"/><circle cx="21" cy="13" r="1.4" fill="currentColor"/></svg></span>
-            <div><strong>4 calon pembeli perlu segera dibalas</strong><span>Contoh insight dari simulasi Langkah Grosir</span></div>
+            <div><strong>{stats.unrepliedHot} calon pembeli perlu segera dibalas</strong><span>Insight aktif dari {stats.accountName}</span></div>
           </div>
         </div>
       </div>
@@ -77,11 +193,11 @@
 
     <section class="demo-strip" aria-label="Cakupan data demo">
       <div class="container demo-strip-inner">
-        <div class="demo-strip-label"><strong>Data contoh yang beragam</strong><span>Simulasi Langkah Grosir</span></div>
-        <div class="strip-stat"><strong>120</strong><span>hari riwayat iklan</span></div>
-        <div class="strip-stat"><strong>3.864</strong><span>lead WhatsApp</span></div>
-        <div class="strip-stat"><strong>18.687</strong><span>pesan percakapan</span></div>
-        <div class="strip-stat"><strong>772</strong><span>closing historis</span></div>
+        <div class="demo-strip-label"><strong>Cakupan data backend</strong><span>{stats.accountName}</span></div>
+        <div class="strip-stat"><strong>{stats.days}</strong><span>hari periode analitik</span></div>
+        <div class="strip-stat"><strong>{stats.totalLeads}</strong><span>lead WhatsApp</span></div>
+        <div class="strip-stat"><strong>{stats.measuredChats}</strong><span>percakapan terukur</span></div>
+        <div class="strip-stat"><strong>{stats.closingLeads}</strong><span>lead tahap closing</span></div>
       </div>
     </section>
 
@@ -116,7 +232,7 @@
               <span class="panel-kicker">Pipeline &amp; konversi</span>
               <h3>Di mana calon pelanggan berhenti?</h3>
               <p>Bandingkan rasio konversi antartahap dan periode. Temukan penurunan pada klik, balasan WhatsApp, checkout, atau closing.</p>
-              <div class="evidence"><strong>86,6% → 68,8%</strong><span>Rasio balasan CS dalam contoh simulasi</span></div>
+              <div class="evidence"><strong>{stats.leakageText}</strong><span>{stats.leakageNote}</span></div>
               <a class="text-link" href="/app?demo=grosir#kebocoran">Coba deteksi kebocoran <span aria-hidden="true">↗</span></a>
             </div>
             <figure class="browser-frame"><img src="/landing-assets/kebocoran.png" alt="Deteksi kebocoran dengan rasio antartahap dan grafik riwayat." width="1440" height="960" loading="lazy"></figure>
@@ -126,7 +242,7 @@
               <span class="panel-kicker">Audience Intelligence</span>
               <h3>Hubungi prospek yang paling membutuhkan perhatian.</h3>
               <p>Temukan sinyal minat, pesan terbaru dan waktu tunggu. Buka bukti percakapan untuk menindaklanjuti lead, lalu catat hasil penjualan.</p>
-              <div class="evidence"><strong>4 lead</strong><span>Prioritas segera pada skenario Langkah Grosir</span></div>
+              <div class="evidence"><strong>{stats.unrepliedHot} lead Hot</strong><span>Menunggu balasan pada {stats.accountName}</span></div>
               <a class="text-link" href="/app?demo=grosir#prioritas">Lihat prioritas lead <span aria-hidden="true">↗</span></a>
             </div>
             <figure class="browser-frame"><img src="/landing-assets/prioritas.png" alt="Antrean lead prioritas berisi kutipan pesan dan saran tindak lanjut." width="1440" height="960" loading="lazy"></figure>
@@ -136,7 +252,7 @@
               <span class="panel-kicker">Creative Intelligence</span>
               <h3>Ketahui kapan iklan mulai kehilangan daya tarik.</h3>
               <p>Tinjau CTR, frekuensi dan biaya per hasil untuk mengenali sinyal kejenuhan. Bandingkan materi pada kanal yang sesuai sebelum mengambil keputusan.</p>
-              <div class="evidence"><strong>3 materi jenuh</strong><span>Contoh hasil analisis kreatif pada simulasi</span></div>
+              <div class="evidence"><strong>{stats.fatigueText}</strong><span>Terdeteksi dari analisis kreatif backend</span></div>
               <a class="text-link" href="/app?demo=grosir#kejenuhan">Lihat analisis kejenuhan <span aria-hidden="true">↗</span></a>
             </div>
             <figure class="browser-frame"><img src="/landing-assets/kejenuhan.png" alt="Status kejenuhan materi iklan berdasarkan CTR, frekuensi dan biaya hasil." width="1440" height="960" loading="lazy"></figure>
@@ -146,7 +262,7 @@
               <span class="panel-kicker">Placement Intelligence</span>
               <h3>Temukan penempatan yang memberikan hasil.</h3>
               <p>Bandingkan biaya per chat atau pembelian, jumlah lead Hot, dan closing WhatsApp dengan atribusi yang memadai.</p>
-              <div class="evidence"><strong>9 closing</strong><span>Dari Instagram Reels pada skenario contoh</span></div>
+              <div class="evidence"><strong>{stats.placementText}</strong><span>Belanja terbesar di {stats.topPlacement}</span></div>
               <a class="text-link" href="/app?demo=grosir#penempatan">Coba analisis penempatan <span aria-hidden="true">↗</span></a>
             </div>
             <figure class="browser-frame"><img src="/landing-assets/penempatan.png" alt="Peringkat efektivitas penempatan iklan beserta biaya dan hasil lead." width="1440" height="960" loading="lazy"></figure>
@@ -174,9 +290,9 @@
         <div class="demo-copy">
           <p class="eyebrow"><span class="eyebrow-dot"></span> Jelajahi simulasi bisnis</p>
           <h2>Lihat sendiri bagaimana FunnelLens bekerja.</h2>
-          <p>Coba dataset Langkah Grosir dengan contoh pipeline bermasalah, lead siap ditindaklanjuti, materi jenuh, dan perbandingan penempatan.</p>
+          <p>Coba akun {stats.accountName} dengan {stats.totalLeads} lead, {stats.fatigueText}, dan analisis penempatan langsung dari data backend.</p>
           <a class="button button-white" href="/app?demo=grosir#ringkasan">Buka demo interaktif <span aria-hidden="true">↗</span></a>
-          <p class="demo-note">Data sintetis untuk demonstrasi. Integrasi akun bisnis memerlukan konfigurasi dan validasi.</p>
+          <p class="demo-note">{stats.fromBackend ? 'Metrik diambil dari backend saat build. Integrasi akun bisnis memerlukan konfigurasi dan validasi.' : 'Data sintetis untuk demonstrasi. Integrasi akun bisnis memerlukan konfigurasi dan validasi.'}</p>
         </div>
         <div class="demo-visual" aria-hidden="true"><div class="demo-visual-head">Peluang penjualan <span>↗</span></div><div class="demo-funnel"><i></i><i></i><i></i><i></i></div><div class="demo-visual-caption"><span>Perjalanan lead</span><strong>Closing</strong></div></div>
       </div>

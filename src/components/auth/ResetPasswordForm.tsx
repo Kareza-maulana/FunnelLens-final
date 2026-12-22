@@ -1,100 +1,160 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import { useForm } from '@tanstack/react-form';
+import { useMutation } from '@tanstack/react-query';
 import { resetPassword } from '../../lib/auth';
+import { queryClient } from '../../lib/query-client';
 
 export default function ResetPasswordForm() {
-  const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
   const [success, setSuccess] = useState('');
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const qEmail = params.get('email');
-    if (qEmail) setEmail(qEmail);
-  }, []);
+  const mutation = useMutation(
+    {
+      mutationFn: (payload: {
+        email: string;
+        code: string;
+        newPassword: string;
+        confirmPassword: string;
+      }) => resetPassword(payload),
+      onSuccess: () => {
+        setSuccess('Password berhasil direset. Mengalihkan ke login...');
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 1200);
+      },
+    },
+    queryClient
+  );
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError('');
-    setSuccess('');
-    if (newPassword !== confirmPassword) {
-      setError('Konfirmasi password tidak cocok');
-      return;
-    }
-    setLoading(true);
-    try {
-      await resetPassword({
-        email: email.trim(),
-        code: code.trim(),
-        newPassword,
-        confirmPassword,
-      });
-      setSuccess('Password berhasil direset. Mengalihkan ke login...');
-      setTimeout(() => {
-        window.location.href = '/login';
-      }, 1200);
-    } catch (err: any) {
-      setError(err?.message || 'Reset password gagal');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const form = useForm({
+    defaultValues: { email: '', code: '', newPassword: '', confirmPassword: '' },
+    onSubmit: async ({ value }) => {
+      setFormError('');
+      setSuccess('');
+      if (value.newPassword !== value.confirmPassword) {
+        setFormError('Konfirmasi password tidak cocok');
+        return;
+      }
+      await mutation
+        .mutateAsync({
+          email: value.email.trim(),
+          code: value.code.trim(),
+          newPassword: value.newPassword,
+          confirmPassword: value.confirmPassword,
+        })
+        .catch(() => {});
+    },
+  });
+
+  useEffect(() => {
+    const qEmail = new URLSearchParams(window.location.search).get('email');
+    if (qEmail) form.setFieldValue('email', qEmail);
+  }, [form]);
+
+  const errorMessage =
+    formError ||
+    (mutation.isError
+      ? mutation.error instanceof Error
+        ? mutation.error.message
+        : 'Reset password gagal'
+      : '');
 
   return (
-    <form onSubmit={onSubmit}>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        form.handleSubmit();
+      }}
+    >
       <p className="auth-sub">Masukkan kode reset dan password baru</p>
-      {error && <div className="msg-error">{error}</div>}
+      {errorMessage && (
+        <div className="msg-error" role="alert">
+          {errorMessage}
+        </div>
+      )}
       {success && <div className="msg-success">{success}</div>}
-      <div className="field">
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </div>
-      <div className="field">
-        <label htmlFor="code">Kode Reset (6 karakter)</label>
-        <input
-          id="code"
-          type="text"
-          required
-          minLength={6}
-          maxLength={6}
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-        />
-      </div>
-      <div className="field">
-        <label htmlFor="newPassword">Password Baru</label>
-        <input
-          id="newPassword"
-          type="password"
-          required
-          minLength={6}
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-        />
-      </div>
-      <div className="field">
-        <label htmlFor="confirmPassword">Konfirmasi Password Baru</label>
-        <input
-          id="confirmPassword"
-          type="password"
-          required
-          minLength={6}
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-        />
-      </div>
-      <button className="btn" type="submit" disabled={loading}>
-        {loading ? 'Menyimpan...' : 'Reset Password'}
-      </button>
+
+      <form.Field name="email">
+        {(field) => (
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              name={field.name}
+              type="email"
+              required
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="code">
+        {(field) => (
+          <div className="field">
+            <label htmlFor="code">Kode Reset (6 karakter)</label>
+            <input
+              id="code"
+              name={field.name}
+              type="text"
+              required
+              minLength={6}
+              maxLength={6}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="newPassword">
+        {(field) => (
+          <div className="field">
+            <label htmlFor="newPassword">Password Baru</label>
+            <input
+              id="newPassword"
+              name={field.name}
+              type="password"
+              required
+              minLength={6}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="confirmPassword">
+        {(field) => (
+          <div className="field">
+            <label htmlFor="confirmPassword">Konfirmasi Password Baru</label>
+            <input
+              id="confirmPassword"
+              name={field.name}
+              type="password"
+              required
+              minLength={6}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Subscribe selector={(s) => s.isSubmitting}>
+        {(isSubmitting) => (
+          <button className="btn" type="submit" disabled={isSubmitting || mutation.isPending}>
+            {isSubmitting || mutation.isPending ? 'Menyimpan...' : 'Reset Password'}
+          </button>
+        )}
+      </form.Subscribe>
+
       <div className="auth-links">
         <a href="/login">Kembali ke Login</a>
       </div>
