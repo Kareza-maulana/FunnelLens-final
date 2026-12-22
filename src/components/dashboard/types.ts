@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import type { LeadItem } from '../../lib/dashboard';
 
 export interface DashboardFilterParams {
+  channelControl?: ReactNode;
   accountId: string;
   currency: string;
   currencyOffset: number;
