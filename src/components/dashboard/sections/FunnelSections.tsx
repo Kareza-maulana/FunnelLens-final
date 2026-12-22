@@ -589,50 +589,117 @@ export function KecepatanSection(f: DashboardFilterParams) {
 
   const d = speedQ.data || {};
   const buckets = (d.buckets || []) as Array<{ label: string; count: number }>;
+  const totalMeasured = buckets.reduce((acc, b) => acc + (b.count || 0), 0);
+  const heat = d.cohortHeatmap as
+    | { levels: string[]; buckets: string[]; cells: Array<{ level: string; bucket: string; leads: number; share: number }> }
+    | null
+    | undefined;
+  const unmeasured = d.avgFirstReplySeconds == null;
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
+      <div className={`vi-tip ${unmeasured ? 'orange' : ''}`}>
+        <div>
+          <strong>
+            {unmeasured
+              ? 'Waktu balasan belum terukur'
+              : `Rata-rata balasan CS ${fmtDuration(d.avgFirstReplySeconds, 'sec')}`}
+          </strong>
+          <p>
+            {d.explanation?.text ||
+              d.note ||
+              (unmeasured
+                ? 'Belum ada lead yang dibalas pada periode ini.'
+                : 'Dihitung dari lead yang sudah dibalas pada periode ini.')}
+          </p>
+        </div>
+        <a href={sectionHref('prioritas')} className="vi-link">
+          Lihat prioritas →
+        </a>
+      </div>
+
       <div className="kpi-grid">
         <article className="kpi">
           <span>Rata-rata balas pertama</span>
           <strong>{fmtDuration(d.avgFirstReplySeconds, 'sec')}</strong>
-          <small className="kpi-foot">{d.sample?.gate || 'Sample kecepatan CS'}</small>
+          <small className="kpi-foot">{d.sample?.gate || 'Sejak chat pertama masuk'}</small>
         </article>
         <article className="kpi">
-          <span>Antrean terlama</span>
+          <span>Balasan terlama</span>
           <strong>{fmtDuration(d.longestWaitMinutes, 'min')}</strong>
-          <small className="kpi-foot">Lead menunggu balasan</small>
+          <small className="kpi-foot">Jeda CS terlama</small>
         </article>
         <article className="kpi">
-          <span>Lead tertunda (stuck)</span>
+          <span>Lead tertahan (&gt; 24 jam)</span>
           <strong>{fmtInt(d.stuckLeads)}</strong>
-          <small className="kpi-foot">{d.period?.label}</small>
+          <small className="kpi-foot">{d.period?.label || `${f.days} hari`}</small>
         </article>
       </div>
 
-      {(d.explanation?.text || d.note) && (
-        <div className="vi-tip">
-          <div>
-            <strong>Catatan kecepatan respons</strong>
-            <p>{d.explanation?.text || d.note}</p>
+      <div className="vi-grid vi-two">
+        <section className="vi-box">
+          <div className="vi-head">
+            <div>
+              <h2>Distribusi waktu balas pertama</h2>
+              <p>
+                {totalMeasured
+                  ? `${fmtInt(totalMeasured)} lead dengan balasan terukur`
+                  : d.note || 'Belum ada balasan terukur'}
+              </p>
+            </div>
           </div>
-        </div>
-      )}
+          <TanStackChart
+            type="bar"
+            ariaLabel="Distribusi bucket kecepatan balas"
+            data={buckets.map((b) => ({ label: b.label, value: b.count || 0 }))}
+            color="#255ccb"
+          />
+          <div style={{ display: 'grid', gap: 8 }}>
+            {buckets.map((b) => (
+              <div key={b.label} className="vi-row" style={{ justifyContent: 'space-between' }}>
+                <strong>{b.label}</strong>
+                <small>
+                  {fmtInt(b.count)} lead{totalMeasured ? ` · ${fmtPct((b.count || 0) / totalMeasured)}` : ''}
+                </small>
+              </div>
+            ))}
+          </div>
+        </section>
 
-      <section className="vi-box">
-        <div className="vi-head">
-          <div>
-            <h2>Distribusi waktu balas pertama</h2>
-            <p>{d.heatmapNote || 'Jumlah lead per bucket waktu tunggu'}</p>
+        <section className="vi-box">
+          <div className="vi-head">
+            <div>
+              <h2>Minat lead menurut kecepatan balasan</h2>
+              <p>Peta panas muncul bila setiap bucket punya minimal 10 lead.</p>
+            </div>
           </div>
-        </div>
-        <TanStackChart
-          type="bar"
-          ariaLabel="Distribusi bucket kecepatan balas"
-          data={buckets.map((b) => ({ label: b.label, value: b.count || 0 }))}
-          color="#255ccb"
-        />
-      </section>
+          {heat?.levels?.length ? (
+            <div className="vi-grid vi-two">
+              {heat.levels.map((level) => {
+                const cells = (heat.cells || []).filter((c) => c.level === level);
+                return (
+                  <article key={level} className="vi-tile">
+                    <strong>{level}</strong>
+                    {(heat.buckets || []).map((bucket) => {
+                      const cell = cells.find((c) => c.bucket === bucket);
+                      return (
+                        <div key={bucket} className="vi-row" style={{ justifyContent: 'space-between' }}>
+                          <span>{bucket}</span>
+                          <b>{cell ? `${fmtPct(cell.share)} (${fmtInt(cell.leads)})` : '—'}</b>
+                        </div>
+                      );
+                    })}
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="inline-info">
+              <span>{d.heatmapNote || 'Belum cukup data untuk peta panas kecepatan.'}</span>
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
