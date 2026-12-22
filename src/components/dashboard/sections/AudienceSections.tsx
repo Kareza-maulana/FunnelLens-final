@@ -454,14 +454,16 @@ export function LeadSection(f: DashboardFilterParams) {
               gap: 10,
             }}
           >
-            <button
-              type="button"
-              className="button"
-              disabled={currentPage <= 1 || leadsQ.isFetching}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              ← Halaman sebelumnya
-            </button>
+            {currentPage > 1 && (
+              <button
+                type="button"
+                className="button"
+                disabled={leadsQ.isFetching}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                ← Halaman sebelumnya
+              </button>
+            )}
             <span style={{ fontSize: ".85rem", color: "var(--muted)" }}>
               Halaman {fmtInt(currentPage)} dari {fmtInt(totalPages)} (
               {fmtInt(totalMatched)} total)

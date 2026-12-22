@@ -294,7 +294,7 @@ export function RingkasanSection(f: DashboardFilterParams) {
         </section>
       </div>
       <div className="vi-duo vi-wide">
-        <Allocation rows={campaigns} f={f} />
+        <Allocation rows={campaigns} f={f} previewLimit={5} />
         <section className="vi-box">
           <Head title="Konversi" note="Rasio dari tahap sebelumnya.">
             {f.channelControl}

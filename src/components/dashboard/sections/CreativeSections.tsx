@@ -511,6 +511,7 @@ export function KualitasSection(f: DashboardFilterParams) {
 export function BandingkanSection(f: DashboardFilterParams) {
   const params = useParams(f);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [metric, setMetric] = useState<
     "results" | "ctr" | "costPerResultMinor"
   >("results");
@@ -524,6 +525,10 @@ export function BandingkanSection(f: DashboardFilterParams) {
   if (creativesQ.isError) return <ErrorBox err={creativesQ.error} />;
 
   const list = (creativesQ.data?.creatives || []) as Array<any>;
+  const query = searchQuery.trim().toLowerCase();
+  const matchingCreatives = query
+    ? list.filter((c) => String(c.name ?? "").toLowerCase().includes(query))
+    : list;
   const activeIds =
     selectedIds.length > 0
       ? selectedIds
@@ -616,21 +621,56 @@ export function BandingkanSection(f: DashboardFilterParams) {
           </select>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {list.map((c) => {
-            const checked = activeIds.includes(c.creativeId);
-            return (
-              <button
-                key={c.creativeId}
-                type="button"
-                className={checked ? "button primary" : "button"}
-                aria-pressed={checked}
-                onClick={() => toggleId(c.creativeId)}
-              >
-                {c.name}
-              </button>
-            );
-          })}
+        <input
+          type="search"
+          className="search-input"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Cari materi kreatif…"
+          aria-label="Cari materi kreatif"
+          style={{
+            width: "100%",
+            boxSizing: "border-box",
+            border: "1px solid var(--border)",
+            borderRadius: 9,
+            padding: "8px 12px",
+            background: "#fff",
+          }}
+        />
+        <div
+          role="group"
+          aria-label="Pilih materi kreatif untuk dibandingkan"
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 8,
+            maxHeight: 280,
+            overflowY: "auto",
+            padding: 2,
+          }}
+        >
+          {matchingCreatives.length ? (
+            matchingCreatives.map((c) => {
+              const checked = activeIds.includes(c.creativeId);
+              return (
+                <button
+                  key={c.creativeId}
+                  type="button"
+                  className={checked ? "button primary" : "button"}
+                  aria-pressed={checked}
+                  onClick={() => toggleId(c.creativeId)}
+                >
+                  {c.name}
+                </button>
+              );
+            })
+          ) : (
+            <p role="status">
+              {query
+                ? "Tidak ada materi kreatif yang cocok."
+                : "Tidak ada materi kreatif tersedia."}
+            </p>
+          )}
         </div>
       </section>
       {!compared.length ? (

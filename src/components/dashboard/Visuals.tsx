@@ -391,13 +391,18 @@ export function Daily({
 export function Allocation({
   rows,
   f,
+  previewLimit,
 }: {
   rows: any[];
   f: DashboardFilterParams;
+  previewLimit?: number;
 }) {
   const [metric, setMetric] = useState("spendMinor");
   const [selected, setSelected] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const total = rows.reduce((s, d) => s + (d[metric] ?? 0), 0);
+  const visibleRows =
+    previewLimit != null && !showAll ? rows.slice(0, previewLimit) : rows;
   const money = moneyFor(f);
   return (
     <section className="vi-box">
@@ -434,7 +439,7 @@ export function Allocation({
             </div>
           )}
           <div className="vi-campaigns">
-            {rows.map((r, i) => {
+            {visibleRows.map((r, i) => {
               const key = r.campaignId || r.name;
               return (
                 <button
@@ -477,6 +482,16 @@ export function Allocation({
               );
             })}
           </div>
+          {previewLimit != null && rows.length > previewLimit && (
+            <button
+              type="button"
+              className="button"
+              aria-expanded={showAll}
+              onClick={() => setShowAll((expanded) => !expanded)}
+            >
+              {showAll ? "Tampilkan lebih sedikit" : `Tampilkan semua (${rows.length})`}
+            </button>
+          )}
         </>
       )}
     </section>
