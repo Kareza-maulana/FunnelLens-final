@@ -169,14 +169,15 @@ export default function TanStackTable<TData extends Record<string, any>>({
 
       {pageCount > 1 && (
         <div className="pager" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-          <button
-            type="button"
-            className="button"
-            disabled={!table.getCanPreviousPage()}
-            onClick={() => table.previousPage()}
-          >
-            Sebelumnya
-          </button>
+          {table.getCanPreviousPage() && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => table.previousPage()}
+            >
+              Sebelumnya
+            </button>
+          )}
           <span style={{ fontSize: '.82rem', color: 'var(--muted)' }}>
             Halaman {pagination.pageIndex + 1} dari {pageCount}
           </span>
