@@ -242,21 +242,20 @@ function DashboardShellInner({ section }: { section: SectionId }) {
     }
   }, [profileQ.isError]);
 
-  const accountsQ = useQuery({
+  const accountsQ = useQuery<any[]>({
     queryKey: ['accounts'],
     enabled: Boolean(profileQ.data),
-    queryFn: async () => {
-      let selected: any = null;
+    queryFn: async (): Promise<any[]> => {
       try {
-        selected = await apiGet<any>('/api/meta/accounts/selected');
+        const selected = await apiGet<any>('/api/meta/accounts/selected');
+        if (selected?.id) return [selected];
       } catch {}
-      let list: any[] = [];
       try {
         const res = await apiGet<any>('/api/meta/accounts');
-        list = Array.isArray(res) ? res : res?.accounts || [];
-      } catch {}
-      if (!list.length && selected?.id) return [selected];
-      return list;
+        return Array.isArray(res) ? res : res?.accounts || [];
+      } catch {
+        return [];
+      }
     },
   });
 
