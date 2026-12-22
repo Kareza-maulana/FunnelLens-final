@@ -11,6 +11,7 @@ import {
   toneForTemp,
   type LeadItem,
 } from '../../lib/dashboard';
+import { ModalDetailSkeleton } from './Skeletons';
 
 interface LeadDetailModalProps {
   lead: LeadItem | null;
@@ -135,7 +136,11 @@ export default function LeadDetailModal({
         </button>
       </div>
 
-      <div className="vi-stats" style={{ marginBottom: 16 }}>
+      {detailQuery.isLoading ? (
+        <ModalDetailSkeleton />
+      ) : (
+        <>
+          <div className="vi-stats" style={{ marginBottom: 16 }}>
         <div>
           <small>Suhu</small>
           <span className={`chip ${toneForTemp(detail?.temperature)}`}>{detail?.temperature || '—'}</span>
@@ -261,6 +266,8 @@ export default function LeadDetailModal({
           </p>
         )}
       </div>
+        </>
+      )}
     </dialog>
   );
 }

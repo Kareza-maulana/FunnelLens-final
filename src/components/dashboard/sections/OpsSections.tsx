@@ -10,17 +10,10 @@ import {
   fmtMoney,
   toneForStatus,
 } from '../../../lib/dashboard';
+import { SectionSkeleton } from '../Skeletons';
 import TanStackChart from '../TanStackChart';
 import TanStackTable, { type DashboardColumnDef } from '../TanStackTable';
 import type { DashboardFilterParams } from '../types';
-
-function LoadingBox() {
-  return (
-    <div className="panel" style={{ padding: 24, color: 'var(--muted)' }}>
-      Memuat data...
-    </div>
-  );
-}
 
 function ErrorBox({ err }: { err: unknown }) {
   return (
@@ -56,7 +49,7 @@ export function PeringatanSection(f: DashboardFilterParams) {
     },
   });
 
-  if (alertsQ.isLoading) return <LoadingBox />;
+  if (alertsQ.isLoading) return <SectionSkeleton variant="table" />;
   if (alertsQ.isError) return <ErrorBox err={alertsQ.error} />;
 
   const allItems = alertsQ.data?.items || [];
@@ -174,7 +167,7 @@ export function LaporanSection(f: DashboardFilterParams) {
     },
   });
 
-  if (summaryQ.isLoading) return <LoadingBox />;
+  if (summaryQ.isLoading) return <SectionSkeleton variant="analytics" />;
   if (summaryQ.isError) return <ErrorBox err={summaryQ.error} />;
 
   const s = summaryQ.data || {};
@@ -322,7 +315,7 @@ export function PengaturanSection(f: DashboardFilterParams) {
     },
   });
 
-  if (settingsQ.isLoading) return <LoadingBox />;
+  if (settingsQ.isLoading) return <SectionSkeleton variant="settings" />;
   if (settingsQ.isError) return <ErrorBox err={settingsQ.error} />;
 
   const d = settingsQ.data || {};

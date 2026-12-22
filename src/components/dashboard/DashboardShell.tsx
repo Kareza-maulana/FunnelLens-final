@@ -12,6 +12,7 @@ import {
 } from '../../lib/dashboard';
 import { queryClient } from '../../lib/query-client';
 import LeadDetailModal from './LeadDetailModal';
+import { WorkspaceSkeleton } from './Skeletons';
 import {
   LeadSection,
   PercakapanSection,
@@ -308,11 +309,7 @@ function DashboardShellInner({ section }: { section: SectionId }) {
     .join('') || 'FL';
 
   if (profileQ.isLoading || (profileQ.data && accountsQ.isLoading)) {
-    return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--muted)' }}>
-        Memuat workspace FunnelLens...
-      </div>
-    );
+    return <WorkspaceSkeleton />;
   }
 
   if (!profileQ.data) return null;

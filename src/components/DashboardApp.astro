@@ -986,6 +986,12 @@ thead th,.chip{font-size:.77rem}
   .ca-chart-controls{gap:7px}
   .ca-ticks span:nth-child(even){display:none}
 }
+@keyframes fl-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.fl-skel{display:block;border-radius:6px;background:linear-gradient(90deg,#e7eef6 25%,#f4f8fc 50%,#e7eef6 75%);background-size:200% 100%;animation:fl-shimmer 1.4s ease-in-out infinite}
+.fl-skel-dark{background:linear-gradient(90deg,#202b39 25%,#2b3645 50%,#202b39 75%);background-size:200% 100%}
+.fl-skel-row{display:grid;grid-template-columns:1.5fr 1fr 1fr .8fr;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.fl-skel-row:last-child{border-bottom:0;padding-bottom:0}
+@media(max-width:650px){.fl-skel-row{grid-template-columns:1fr 1fr}}
 </style>
 <link rel="stylesheet" href="/features.css">
 <link rel="stylesheet" href="/insights.css">

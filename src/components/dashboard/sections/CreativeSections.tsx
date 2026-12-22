@@ -7,6 +7,7 @@ import {
   fmtPct,
   toneForStatus,
 } from '../../../lib/dashboard';
+import { SectionSkeleton } from '../Skeletons';
 import TanStackChart from '../TanStackChart';
 import TanStackTable, { type DashboardColumnDef } from '../TanStackTable';
 import type { DashboardFilterParams } from '../types';
@@ -17,14 +18,6 @@ function useParams(f: DashboardFilterParams) {
     if (f.campaignId && f.campaignId !== 'all') p.campaignId = f.campaignId;
     return p;
   }, [f.accountId, f.days, f.campaignId]);
-}
-
-function LoadingBox() {
-  return (
-    <div className="panel" style={{ padding: 24, color: 'var(--muted)' }}>
-      Memuat data kreatif...
-    </div>
-  );
 }
 
 function ErrorBox({ err }: { err: unknown }) {
@@ -45,7 +38,7 @@ export function KreatifSection(f: DashboardFilterParams) {
     queryFn: () => apiGet<any>('/api/analytics/creatives/', params),
   });
 
-  if (creativesQ.isLoading) return <LoadingBox />;
+  if (creativesQ.isLoading) return <SectionSkeleton variant="analytics" />;
   if (creativesQ.isError) return <ErrorBox err={creativesQ.error} />;
 
   const list = (creativesQ.data?.creatives || []) as Array<any>;
@@ -145,7 +138,7 @@ export function KejenuhanSection(f: DashboardFilterParams) {
     queryFn: () => apiGet<any>('/api/analytics/creatives/fatigue', params),
   });
 
-  if (fatigueQ.isLoading) return <LoadingBox />;
+  if (fatigueQ.isLoading) return <SectionSkeleton variant="analytics" />;
   if (fatigueQ.isError) return <ErrorBox err={fatigueQ.error} />;
 
   const list = (fatigueQ.data?.creatives || []) as Array<any>;
@@ -225,7 +218,7 @@ export function KualitasSection(f: DashboardFilterParams) {
     queryFn: () => apiGet<any>('/api/analytics/creatives/lead-quality', params),
   });
 
-  if (qualityQ.isLoading) return <LoadingBox />;
+  if (qualityQ.isLoading) return <SectionSkeleton variant="analytics" />;
   if (qualityQ.isError) return <ErrorBox err={qualityQ.error} />;
 
   const rows = (qualityQ.data?.rows || []) as Array<any>;
@@ -300,7 +293,7 @@ export function BandingkanSection(f: DashboardFilterParams) {
     queryFn: () => apiGet<any>('/api/analytics/creatives/', params),
   });
 
-  if (creativesQ.isLoading) return <LoadingBox />;
+  if (creativesQ.isLoading) return <SectionSkeleton variant="analytics" />;
   if (creativesQ.isError) return <ErrorBox err={creativesQ.error} />;
 
   const list = (creativesQ.data?.creatives || []) as Array<any>;

@@ -15,17 +15,10 @@ import {
   toneForTemp,
   type LeadItem,
 } from '../../../lib/dashboard';
+import { SectionSkeleton } from '../Skeletons';
 import TanStackChart from '../TanStackChart';
 import TanStackTable, { type DashboardColumnDef } from '../TanStackTable';
 import type { DashboardFilterParams } from '../types';
-
-function LoadingBox() {
-  return (
-    <div className="panel" style={{ padding: 24, color: 'var(--muted)' }}>
-      Memuat data audiens...
-    </div>
-  );
-}
 
 function ErrorBox({ err }: { err: unknown }) {
   return (
@@ -115,7 +108,7 @@ export function LeadSection(f: DashboardFilterParams) {
     },
   });
 
-  if (leadsQ.isLoading) return <LoadingBox />;
+  if (leadsQ.isLoading) return <SectionSkeleton variant="table" />;
   if (leadsQ.isError) return <ErrorBox err={leadsQ.error} />;
 
   const data = leadsQ.data;
@@ -318,7 +311,7 @@ export function PipelineSection(f: DashboardFilterParams) {
     queryFn: () => fetchSalesRows(f.accountId, params),
   });
 
-  if (pipeQ.isLoading) return <LoadingBox />;
+  if (pipeQ.isLoading) return <SectionSkeleton variant="split" />;
   if (pipeQ.isError) return <ErrorBox err={pipeQ.error} />;
 
   const { rows, closedCount, confirmedValueMinor } = pipeQ.data!;
@@ -404,7 +397,7 @@ export function PrioritasSection(f: DashboardFilterParams) {
     queryFn: () => fetchSalesRows(f.accountId, params),
   });
 
-  if (prioQ.isLoading) return <LoadingBox />;
+  if (prioQ.isLoading) return <SectionSkeleton variant="table" />;
   if (prioQ.isError) return <ErrorBox err={prioQ.error} />;
 
   const activeRows = prioQ.data!.rows
@@ -522,7 +515,7 @@ export function PercakapanSection(f: DashboardFilterParams) {
       ),
   });
 
-  if (convQ.isLoading) return <LoadingBox />;
+  if (convQ.isLoading) return <SectionSkeleton variant="analytics" />;
   if (convQ.isError) return <ErrorBox err={convQ.error} />;
 
   const d = convQ.data || {};

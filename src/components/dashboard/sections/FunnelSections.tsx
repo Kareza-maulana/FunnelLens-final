@@ -19,6 +19,7 @@ import {
   type FunnelResponse,
   type LeadItem,
 } from '../../../lib/dashboard';
+import { SectionSkeleton } from '../Skeletons';
 import TanStackChart from '../TanStackChart';
 import TanStackTable, { type DashboardColumnDef } from '../TanStackTable';
 import type { DashboardFilterParams } from '../types';
@@ -30,14 +31,6 @@ function useQueryArgs(f: DashboardFilterParams, includeChannel = false) {
     if (includeChannel) p.objectiveGroup = f.channel;
     return p;
   }, [f.accountId, f.days, f.campaignId, f.channel, includeChannel]);
-}
-
-function LoadingBox({ label = 'Memuat data...' }: { label?: string }) {
-  return (
-    <div className="panel" style={{ padding: 24, color: 'var(--muted)' }}>
-      {label}
-    </div>
-  );
 }
 
 function ErrorBox({ err }: { err: unknown }) {
@@ -98,7 +91,7 @@ export function RingkasanSection(f: DashboardFilterParams) {
     },
   });
 
-  if (summaryQ.isLoading) return <LoadingBox />;
+  if (summaryQ.isLoading) return <SectionSkeleton variant="analytics" />;
   if (summaryQ.isError) return <ErrorBox err={summaryQ.error} />;
 
   const s = summaryQ.data || {};
@@ -351,7 +344,7 @@ export function FunnelSection(f: DashboardFilterParams) {
       fillCrossHistory(await apiGet<FunnelHistoryResponse>('/api/analytics/leaks/history', params)),
   });
 
-  if (funnelQ.isLoading) return <LoadingBox />;
+  if (funnelQ.isLoading) return <SectionSkeleton variant="analytics" />;
   if (funnelQ.isError) return <ErrorBox err={funnelQ.error} />;
 
   const data = funnelQ.data!;
@@ -476,7 +469,7 @@ export function KebocoranSection(f: DashboardFilterParams) {
     queryFn: () => apiGet<any>('/api/analytics/leaks/history', { ...params, objectiveGroup: 'wa' }),
   });
 
-  if (leakQ.isLoading) return <LoadingBox />;
+  if (leakQ.isLoading) return <SectionSkeleton variant="analytics" />;
   if (leakQ.isError) return <ErrorBox err={leakQ.error} />;
 
   const d = leakQ.data || {};
@@ -594,7 +587,7 @@ export function KecepatanSection(f: DashboardFilterParams) {
     queryFn: () => apiGet<any>('/api/analytics/audience/speed', params),
   });
 
-  if (speedQ.isLoading) return <LoadingBox />;
+  if (speedQ.isLoading) return <SectionSkeleton variant="analytics" />;
   if (speedQ.isError) return <ErrorBox err={speedQ.error} />;
 
   const d = speedQ.data || {};
@@ -749,7 +742,7 @@ export function PenempatanSection(f: DashboardFilterParams) {
     queryFn: () => apiGet<any>('/api/analytics/audience/segments', params),
   });
 
-  if (segQ.isLoading) return <LoadingBox />;
+  if (segQ.isLoading) return <SectionSkeleton variant="analytics" />;
   if (segQ.isError) return <ErrorBox err={segQ.error} />;
 
   const d = segQ.data || {};
@@ -1006,7 +999,7 @@ export function TrackingSection(f: DashboardFilterParams) {
     queryFn: () => apiGet<any>('/api/tracking-health/', { accountId: f.accountId }),
   });
 
-  if (trackQ.isLoading) return <LoadingBox />;
+  if (trackQ.isLoading) return <SectionSkeleton variant="split" />;
   if (trackQ.isError) return <ErrorBox err={trackQ.error} />;
 
   const d = trackQ.data || {};
