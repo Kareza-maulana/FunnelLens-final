@@ -992,8 +992,8 @@ export function PenempatanSection(f: DashboardFilterParams) {
 
 export function TrackingSection(f: DashboardFilterParams) {
   const trackQ = useQuery({
-    queryKey: ['tracking-health', f.accountId, f.days],
-    queryFn: () => apiGet<any>('/api/tracking-health/', { accountId: f.accountId, days: f.days }),
+    queryKey: ['tracking-health', f.accountId],
+    queryFn: () => apiGet<any>('/api/tracking-health/', { accountId: f.accountId }),
   });
 
   if (trackQ.isLoading) return <LoadingBox />;
@@ -1002,99 +1002,195 @@ export function TrackingSection(f: DashboardFilterParams) {
   const d = trackQ.data || {};
   const reconciliation = (d.reconciliation || []) as Array<any>;
   const freshness = (d.dataFreshness || []) as Array<any>;
+  const eventsRaw = (d.events || []) as Array<any>;
   const warnings = (d.warnings || []) as Array<any>;
+  const keyEvents = (d.emq?.keyEvents || []) as Array<{ eventName: string; matchQuality: number }>;
+
+  const freshnessMap = new Map(freshness.map((item) => [item.eventName, item]));
+  const mergedEvents = [
+    ...eventsRaw.map((e) => ({ ...e, ...(freshnessMap.get(e.eventName) || {}) })),
+    ...freshness
+      .filter((item) => !eventsRaw.some((e) => e.eventName === item.eventName))
+      .map((item) => ({ ...item })),
+  ];
+
+  const eventCols: DashboardColumnDef<any>[] = [
+    { accessorKey: 'eventName', header: 'Event' },
+    {
+      accessorKey: 'browserCount',
+      header: 'Browser',
+      cell: (c) => (c.getValue() != null ? fmtInt(c.getValue() as number) : '—'),
+    },
+    {
+      accessorKey: 'serverCount',
+      header: 'Server',
+      cell: (c) => (c.getValue() != null ? fmtInt(c.getValue() as number) : '—'),
+    },
+    {
+      accessorKey: 'dedupRate',
+      header: 'Deduplikasi',
+      cell: (c) => fmtPct(c.getValue() as number | null),
+    },
+    {
+      accessorKey: 'matchQuality',
+      header: 'EMQ',
+      cell: (c) => (c.getValue() != null ? `${c.getValue()}/${d.emq?.scale || 10}` : '—'),
+    },
+    {
+      accessorKey: 'status',
+      header: 'Status',
+      cell: (c) => {
+        const row = c.row.original;
+        const st = row.status || (row.stale ? 'Data lama' : 'Belum terukur');
+        const tone = st === 'Sehat' ? 'green' : st === 'Bermasalah' ? 'red' : 'orange';
+        return (
+          <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+            <span className={`chip ${tone}`}>{st}</span>
+            {row.stale && <span className="chip orange">Stale ({fmtInt(row.hoursOld)} jam)</span>}
+          </span>
+        );
+      },
+    },
+    {
+      accessorKey: 'lastSeenAt',
+      header: 'Terakhir terlihat',
+      cell: (c) => (c.getValue() ? fmtDate(c.getValue() as string) : '—'),
+    },
+  ];
 
   const reconCols: DashboardColumnDef<any>[] = [
-    { accessorKey: 'date', header: 'Tanggal' },
+    { accessorKey: 'date', header: 'Tanggal', cell: (c) => fmtDate(c.getValue() as string) },
     { accessorKey: 'metaPurchases', header: 'Meta Purchases', cell: (c) => fmtInt(c.getValue() as number) },
     { accessorKey: 'recordedOrders', header: 'Order Tercatat', cell: (c) => fmtInt(c.getValue() as number) },
     { accessorKey: 'difference', header: 'Selisih', cell: (c) => fmtInt(c.getValue() as number) },
-    { accessorKey: 'reason', header: 'Indikasi' },
-  ];
-
-  const freshCols: DashboardColumnDef<any>[] = [
-    { accessorKey: 'eventName', header: 'Event' },
-    { accessorKey: 'lastSeenAt', header: 'Terakhir terlihat', cell: (c) => fmtDate(c.getValue() as string) },
-    { accessorKey: 'hoursOld', header: 'Usia (jam)', cell: (c) => fmtInt(c.getValue() as number) },
-    {
-      accessorKey: 'stale',
-      header: 'Status',
-      cell: (c) => (
-        <span className={`chip ${c.getValue() ? 'orange' : 'green'}`}>
-          {c.getValue() ? 'Stale' : 'Segar'}
-        </span>
-      ),
-    },
+    { accessorKey: 'reason', header: 'Indikasi', cell: (c) => formatToken(c.getValue() as string) },
   ];
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
+      <div className={`vi-tip ${warnings.length > 0 ? 'orange' : ''}`}>
+        <div>
+          <strong>
+            {warnings.length > 0
+              ? `${warnings.length} pemeriksaan perlu perhatian`
+              : 'Tidak ada peringatan tracking'}
+          </strong>
+          <p>
+            {d.explanation?.text ||
+              (warnings.length > 0
+                ? warnings.map((w) => w.message).join(' ')
+                : 'Periksa waktu event terbaru sebelum menilai konversi.')}
+          </p>
+        </div>
+        <a href={sectionHref('pengaturan')} className="vi-link">
+          Periksa koneksi →
+        </a>
+      </div>
+
       <div className="kpi-grid">
         <article className="kpi">
           <span>Meta Pixel</span>
           <strong>{d.pixel?.connected ? d.pixel?.name || d.pixel?.pixelId : 'Belum terhubung'}</strong>
-          <small className="kpi-foot">Browser share: {fmtPct(d.pixel?.browserShare)}</small>
+          <small className="kpi-foot">
+            Browser share: {fmtPct(d.pixel?.browserShare)}
+            {d.pixel?.pixelId ? ` · ID ${d.pixel.pixelId}` : ''}
+          </small>
         </article>
         <article className="kpi">
           <span>Conversions API (CAPI)</span>
           <strong>{d.capi?.connected ? 'Terhubung' : 'Tidak aktif'}</strong>
-          <small className="kpi-foot">Deduplikasi: {fmtPct(d.capi?.dedupRate)} (target {fmtPct(d.capi?.target)})</small>
+          <small className="kpi-foot">
+            Deduplikasi: {fmtPct(d.capi?.dedupRate)} (target {fmtPct(d.capi?.target)})
+          </small>
         </article>
         <article className="kpi">
           <span>Event Match Quality (EMQ)</span>
           <strong>{d.emq?.average != null ? `${d.emq.average}/${d.emq.scale || 10}` : '—'}</strong>
-          <small className="kpi-foot">Status: {d.emq?.status || '—'}</small>
+          <small className="kpi-foot">
+            {d.emq?.status || '—'}
+            {keyEvents.length ? ` · ${keyEvents.map((k) => `${k.eventName} ${k.matchQuality}`).join(' · ')}` : ''}
+          </small>
+        </article>
+        <article className="kpi">
+          <span>Cakupan event</span>
+          <strong>{fmtInt(d.sample?.n)}</strong>
+          <small className="kpi-foot">
+            {d.date ? `Data ${fmtDate(d.date)}` : 'Snapshot terbaru'} · {d.sample?.gate || '≥ 100 event'}
+          </small>
         </article>
       </div>
 
       {warnings.length > 0 && (
-        <div style={{ display: 'grid', gap: 10 }}>
+        <section className="vi-box" style={{ display: 'grid', gap: 10 }}>
+          <div className="vi-head">
+            <div>
+              <h2>Peringatan tracking aktif</h2>
+              <p>{warnings.length} temuan dari pemeriksaan Pixel, CAPI, dan kesegaran data</p>
+            </div>
+          </div>
           {warnings.map((w, i) => (
             <div key={w.code || i} className={`vi-tip ${w.level === 'CRITICAL' || w.level === 'WARNING' ? 'orange' : ''}`}>
               <div>
-                <strong>{w.code} ({w.level})</strong>
+                <strong>
+                  <span className={`chip ${w.level === 'CRITICAL' ? 'red' : 'orange'}`} style={{ marginRight: 8 }}>
+                    {w.level}
+                  </span>
+                  {w.code}
+                </strong>
                 <p>{w.message}</p>
               </div>
             </div>
           ))}
-        </div>
+        </section>
       )}
 
-      <section className="vi-box">
+      <section className="vi-results">
         <div className="vi-head">
           <div>
-            <h2>Selisih purchase Meta vs order tercatat</h2>
-            <p>Rekonsiliasi harian</p>
+            <h2>Event website (Browser vs Server)</h2>
+            <p>
+              Snapshot {d.date ? fmtDate(d.date) : 'terbaru'} · {mergedEvents.length} event terpantau
+            </p>
           </div>
         </div>
-        <TanStackChart
-          type="line"
-          ariaLabel="Selisih rekonsiliasi harian"
-          data={[...reconciliation].reverse().map((r) => ({ label: r.date.slice(5), value: r.difference || 0 }))}
-          color="#a13925"
+        <TanStackTable
+          data={mergedEvents}
+          columns={eventCols}
+          pageSize={10}
+          searchPlaceholder="Cari nama event..."
+          searchKeys={['eventName', 'status']}
         />
       </section>
 
       <div className="vi-grid vi-two">
+        <section className="vi-box">
+          <div className="vi-head">
+            <div>
+              <h2>Selisih purchase Meta vs order tercatat</h2>
+              <p>Rekonsiliasi harian ({reconciliation.length} hari terakhir)</p>
+            </div>
+          </div>
+          <TanStackChart
+            type="line"
+            ariaLabel="Selisih rekonsiliasi harian"
+            data={[...reconciliation].reverse().map((r) => ({ label: r.date.slice(5), value: r.difference || 0 }))}
+            color="#a13925"
+          />
+        </section>
+
         <section className="vi-results">
-          <h2>Rekonsiliasi harian</h2>
+          <div className="vi-head">
+            <div>
+              <h2>Rekonsiliasi harian</h2>
+              <p>Perbandingan Purchase Meta terhadap order tercatat</p>
+            </div>
+          </div>
           <TanStackTable
             data={reconciliation}
             columns={reconCols}
             pageSize={7}
             searchPlaceholder="Cari tanggal..."
             searchKeys={['date', 'reason']}
-          />
-        </section>
-
-        <section className="vi-results">
-          <h2>Kesegaran event</h2>
-          <TanStackTable
-            data={freshness}
-            columns={freshCols}
-            pageSize={10}
-            searchPlaceholder="Cari nama event..."
-            searchKeys={['eventName']}
           />
         </section>
       </div>
