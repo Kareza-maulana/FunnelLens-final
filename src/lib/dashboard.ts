@@ -25,11 +25,13 @@ export type SectionId = (typeof SECTIONS)[number];
 export const NAV_GROUPS: Array<{
   id: string;
   label: string;
+  icon: string;
   tabs: Array<[SectionId, string]>;
 }> = [
   {
     id: 'funnel',
     label: 'Funnel Intelligence',
+    icon: 'funnel',
     tabs: [
       ['funnel', 'Ikhtisar funnel'],
       ['kebocoran', 'Deteksi kebocoran'],
@@ -41,6 +43,7 @@ export const NAV_GROUPS: Array<{
   {
     id: 'audiens',
     label: 'Audience Intelligence',
+    icon: 'users',
     tabs: [
       ['lead', 'Daftar lead'],
       ['pipeline', 'Papan pipeline'],
@@ -51,6 +54,7 @@ export const NAV_GROUPS: Array<{
   {
     id: 'kreatif',
     label: 'Creative Intelligence',
+    icon: 'clapperboard',
     tabs: [
       ['kreatif', 'Analisis kreatif'],
       ['kejenuhan', 'Kejenuhan'],
@@ -60,10 +64,10 @@ export const NAV_GROUPS: Array<{
   },
 ];
 
-export const SECONDARY_NAV: Array<[SectionId, string]> = [
-  ['peringatan', 'Peringatan'],
-  ['laporan', 'Laporan'],
-  ['pengaturan', 'Pengaturan'],
+export const SECONDARY_NAV: Array<[SectionId, string, string]> = [
+  ['peringatan', 'Peringatan', 'bell'],
+  ['laporan', 'Laporan', 'file-chart-column'],
+  ['pengaturan', 'Pengaturan', 'settings'],
 ];
 
 export const PAGE_META: Record<SectionId, { title: string; lead: string }> = {

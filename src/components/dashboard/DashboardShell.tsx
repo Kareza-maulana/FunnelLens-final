@@ -39,22 +39,121 @@ import {
 } from './sections/OpsSections';
 import type { DashboardFilterParams } from './types';
 
+function Icon({ name, className = '' }: { name: string; className?: string }) {
+  const cls = className ? `icon ${className}` : 'icon';
+  switch (name) {
+    case 'layout-dashboard':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="9" rx="1.5" />
+          <rect x="14" y="3" width="7" height="5" rx="1.5" />
+          <rect x="14" y="12" width="7" height="9" rx="1.5" />
+          <rect x="3" y="16" width="7" height="5" rx="1.5" />
+        </svg>
+      );
+    case 'funnel':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z" />
+        </svg>
+      );
+    case 'users':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+          <circle cx="9" cy="7" r="4" />
+        </svg>
+      );
+    case 'clapperboard':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="8" width="18" height="13" rx="2" />
+          <path d="m3 8 17-5 1 4M7 7l-2-3m8 1-2-3m8 1-2-2M3 12h18m-12-4-2 4m8-4-2 4" />
+        </svg>
+      );
+    case 'bell':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-11 12a2 2 0 0 0 4 0" />
+        </svg>
+      );
+    case 'file-chart-column':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M8 17v-3m4 3v-6m4 6v-4" />
+        </svg>
+      );
+    case 'settings':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m9 3 1-1h4l1 3 3 2 3 1v4l-2 2-1 3-2 3h-4l-2-2-3-1-3-2V9l2-2 3-1Z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      );
+    case 'chevron-down':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      );
+    case 'layers-2':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m12 3 10 6-10 6L2 9 12 3Zm-10 12 10 6 10-6" />
+        </svg>
+      );
+    case 'calendar-days':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M16 3v4M8 3v4M3 11h18m-13 4h.01m4 0h.01m4 0h.01m-8 3h.01m4 0h.01" />
+        </svg>
+      );
+    case 'menu':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      );
+    case 'x':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m6 6 12 12M6 18 18 6" />
+        </svg>
+      );
+    case 'external-link':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M15 3h6v6m0-6L11 13m-2-9H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-4" />
+        </svg>
+      );
+    case 'panel-left-close':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <path d="M9 3v18m8-13-4 4 4 4" />
+        </svg>
+      );
+    default:
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v6m0-10h.01" />
+        </svg>
+      );
+  }
+}
+
 function BrandMark() {
   return (
-    <a className="brand" href="/dashboard">
+    <a className="brand" href="/dashboard/ringkasan">
       <span className="brand-icon" aria-hidden="true">
-        <svg viewBox="0 0 32 32" fill="none">
-          <path
-            d="M5 7h22l-8 9v8l-6 3V16L5 7Z"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinejoin="round"
-          />
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M6 8h20l-8 10v6l-4 2v-8L6 8Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M10 13h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </span>
-      <span>
-        Funnel<span className="brand-dot">·</span>Lens
-      </span>
+      FunnelLens<span className="brand-dot">.</span>
     </a>
   );
 }
@@ -101,7 +200,12 @@ function SectionView({ section, params }: { section: SectionId; params: Dashboar
 }
 
 function DashboardShellInner({ section }: { section: SectionId }) {
+  const activeGroup = NAV_GROUPS.find((g) => g.tabs.some(([id]) => id === section));
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() =>
+    new Set(activeGroup ? [activeGroup.id] : [])
+  );
+  const [selectedAccountId, setSelectedAccountId] = useState<string>('');
   const [days, setDays] = useState<number>(30);
   const [campaignId, setCampaignId] = useState<string>('all');
   const [channel, setChannel] = useState<'wa' | 'web'>('wa');
@@ -114,6 +218,16 @@ function DashboardShellInner({ section }: { section: SectionId }) {
       window.location.href = '/login';
     }
   }, []);
+
+  useEffect(() => {
+    if (!activeGroup) return;
+    setOpenGroups((prev) => {
+      if (prev.has(activeGroup.id)) return prev;
+      const next = new Set(prev);
+      next.add(activeGroup.id);
+      return next;
+    });
+  }, [activeGroup?.id]);
 
   const profileQ = useQuery({
     queryKey: ['profile'],
@@ -128,23 +242,30 @@ function DashboardShellInner({ section }: { section: SectionId }) {
     }
   }, [profileQ.isError]);
 
-  const accountQ = useQuery({
-    queryKey: ['selected-account'],
+  const accountsQ = useQuery({
+    queryKey: ['accounts'],
     enabled: Boolean(profileQ.data),
     queryFn: async () => {
       try {
-        return await apiGet<any>('/api/accounts/selected');
-      } catch {
         const list = await apiGet<any[]>('/api/accounts/');
-        return Array.isArray(list) ? list[0] : null;
-      }
+        if (Array.isArray(list) && list.length) return list;
+      } catch {}
+      const sel = await apiGet<any>('/api/accounts/selected').catch(() => null);
+      return sel ? [sel] : [];
     },
   });
 
-  const account = accountQ.data;
-  const accountId: string = account?.id || '';
-  const currency: string = account?.currency || 'IDR';
-  const currencyOffset: number = Number(account?.currencyOffset) || 100;
+  const accounts = accountsQ.data || [];
+  const activeAccount =
+    accounts.find((a) => a.id === selectedAccountId) ||
+    accounts.find((a) => a.isSelected) ||
+    accounts[0] ||
+    null;
+
+  const accountId: string = activeAccount?.id || '';
+  const accountName: string = activeAccount?.name || accountId || 'Workspace';
+  const currency: string = activeAccount?.currency || 'IDR';
+  const currencyOffset: number = Number(activeAccount?.currencyOffset) || 100;
 
   const campaignsQ = useQuery({
     queryKey: ['summary-campaigns', accountId, days],
@@ -152,10 +273,20 @@ function DashboardShellInner({ section }: { section: SectionId }) {
     queryFn: () => apiGet<any>('/api/analytics/summary', { accountId, days }),
   });
 
+  const alertsQ = useQuery({
+    queryKey: ['alerts-count', accountId],
+    enabled: Boolean(accountId),
+    queryFn: () => apiGet<{ items: any[] }>('/api/alerts/', { accountId }),
+  });
+
   const campaigns = (campaignsQ.data?.campaigns || []) as Array<{
     campaignId: string;
     name: string;
   }>;
+
+  const unreadCount = (alertsQ.data?.items || []).filter(
+    (a) => (a.status || 'ACTIVE') === 'ACTIVE'
+  ).length;
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -164,8 +295,15 @@ function DashboardShellInner({ section }: { section: SectionId }) {
 
   const meta = PAGE_META[section] || PAGE_META.ringkasan;
   const userName = profileQ.data?.fullName || profileQ.data?.email || 'Akun';
+  const avatarInitial = (accountName || userName || 'F').trim().charAt(0).toUpperCase();
+  const userInitials = (userName || 'FL')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p: string) => p.charAt(0).toUpperCase())
+    .join('') || 'FL';
 
-  if (profileQ.isLoading || (profileQ.data && accountQ.isLoading)) {
+  if (profileQ.isLoading || (profileQ.data && accountsQ.isLoading)) {
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--muted)' }}>
         Memuat workspace FunnelLens...
@@ -186,6 +324,8 @@ function DashboardShellInner({ section }: { section: SectionId }) {
     onNotify: notify,
   };
 
+  const showFilters = section !== 'pengaturan' && section !== 'tracking' && section !== 'peringatan';
+
   return (
     <>
       <a className="skip" href="#main">
@@ -195,139 +335,254 @@ function DashboardShellInner({ section }: { section: SectionId }) {
       <div className={`layout ${menuOpen ? 'menu-open' : ''}`}>
         <aside className="sidebar" id="sidebar" aria-label="Navigasi utama">
           <BrandMark />
+          <button
+            type="button"
+            className="drawer-close"
+            onClick={() => setMenuOpen(false)}
+            aria-label="Tutup navigasi"
+          >
+            <Icon name="x" />
+          </button>
 
-          <nav>
+          <div className="workspace-id">
+            <span className="workspace-avatar">{avatarInitial}</span>
+            <span>
+              <strong>{accountName}</strong>
+              <small>Workspace terhubung</small>
+            </span>
+          </div>
+
+          <nav aria-label="Menu aplikasi">
             <a
-              href={sectionHref('ringkasan')}
               className={`nav-link ${section === 'ringkasan' ? 'selected' : ''}`}
+              href={sectionHref('ringkasan')}
               aria-current={section === 'ringkasan' ? 'page' : undefined}
             >
-              Ringkasan
+              <Icon name="layout-dashboard" />
+              <span>Ringkasan</span>
             </a>
 
-            {NAV_GROUPS.map((g) => (
-              <div key={g.id}>
-                <span className="nav-caption separate">{g.label.toUpperCase()}</span>
-                {g.tabs.map(([id, label]) => (
-                  <a
-                    key={id}
-                    href={sectionHref(id)}
-                    className={`nav-link ${section === id ? 'selected' : ''}`}
-                    aria-current={section === id ? 'page' : undefined}
-                  >
-                    {label}
-                  </a>
-                ))}
-              </div>
+            <span className="nav-caption separate">Analisis</span>
+
+            {NAV_GROUPS.map((group) => (
+              <details
+                key={group.id}
+                className="nav-group"
+                open={openGroups.has(group.id)}
+                onToggle={(e) => {
+                  const isOpen = (e.currentTarget as HTMLDetailsElement).open;
+                  setOpenGroups((prev) => {
+                    const next = new Set(prev);
+                    if (isOpen) next.add(group.id);
+                    else next.delete(group.id);
+                    return next;
+                  });
+                }}
+              >
+                <summary>
+                  <Icon name={group.icon} />
+                  <span>{group.label}</span>
+                  <Icon name="chevron-down" className="nav-caret" />
+                </summary>
+                <div className="nav-children">
+                  {group.tabs.map(([id, label]) => (
+                    <a
+                      key={id}
+                      href={sectionHref(id)}
+                      aria-current={section === id ? 'page' : undefined}
+                    >
+                      {label}
+                    </a>
+                  ))}
+                </div>
+              </details>
             ))}
 
-            <span className="nav-caption separate">OPERASIONAL</span>
-            {SECONDARY_NAV.map(([id, label]) => (
+            <div className="nav-divider" />
+
+            {SECONDARY_NAV.map(([id, label, iconName]) => (
               <a
                 key={id}
-                href={sectionHref(id)}
                 className={`nav-link ${section === id ? 'selected' : ''}`}
+                href={sectionHref(id)}
                 aria-current={section === id ? 'page' : undefined}
               >
-                {label}
+                <Icon name={iconName} />
+                <span>{label}</span>
+                {id === 'peringatan' && unreadCount > 0 && (
+                  <span className="nav-count">{unreadCount}</span>
+                )}
               </a>
             ))}
           </nav>
 
-          <div className="sidebar-bottom" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
-            <div>
-              <strong>{userName}</strong>
-              <small>{account?.name || accountId || '—'}</small>
-            </div>
+          <div className="sidebar-bottom">
+            <a className="help-link" href="/">
+              <Icon name="external-link" />
+              <span>Beranda produk</span>
+            </a>
             <button
               type="button"
-              className="button"
-              style={{ width: '100%', justifyContent: 'center' }}
+              className="help-link"
               onClick={() =>
                 logout().finally(() => {
                   window.location.href = '/login';
                 })
               }
             >
-              Keluar
+              <Icon name="panel-left-close" />
+              <span>Keluar</span>
             </button>
           </div>
         </aside>
 
-        {menuOpen && (
-          <button
-            className="scrim"
-            type="button"
-            onClick={() => setMenuOpen(false)}
-            aria-label="Tutup navigasi"
-          />
-        )}
+        <button
+          className="scrim"
+          type="button"
+          tabIndex={-1}
+          hidden={!menuOpen}
+          onClick={() => setMenuOpen(false)}
+          aria-label="Tutup navigasi"
+        />
 
         <div className="workspace">
           <header className="topbar" id="topbar">
             <div className="top-left">
               <button
                 type="button"
-                className="mobile-menu button"
+                className="icon-button mobile-menu"
                 onClick={() => setMenuOpen((v) => !v)}
+                aria-controls="sidebar"
+                aria-expanded={menuOpen}
                 aria-label="Buka navigasi"
               >
-                Menu
+                <Icon name="menu" />
               </button>
-              <div className="top-label">
-                <strong>{meta.title}</strong>
-                <small>{account?.name || 'Workspace'}</small>
-              </div>
+
+              <label className="account-switch">
+                <span className="account-meta" aria-hidden="true">
+                  <Icon name="layers-2" />
+                </span>
+                <span className="sr">Akun iklan</span>
+                <select
+                  value={accountId}
+                  onChange={(e) => {
+                    setSelectedAccountId(e.target.value);
+                    setCampaignId('all');
+                  }}
+                  aria-label="Akun iklan"
+                >
+                  {accounts.length ? (
+                    accounts.map((acc) => (
+                      <option key={acc.id} value={acc.id}>
+                        {acc.name || acc.id}
+                      </option>
+                    ))
+                  ) : (
+                    <option value="">Akun iklan</option>
+                  )}
+                </select>
+                <Icon name="chevron-down" />
+              </label>
             </div>
 
-            <div className="global-filters">
-              <label className="select-control date-control">
-                <select
-                  value={days}
-                  onChange={(e) => setDays(Number(e.target.value))}
-                  aria-label="Rentang hari"
-                >
-                  <option value={7}>7 hari</option>
-                  <option value={14}>14 hari</option>
-                  <option value={30}>30 hari</option>
-                </select>
-              </label>
-
-              <label className="select-control">
-                <select
-                  value={channel}
-                  onChange={(e) => setChannel(e.target.value as 'wa' | 'web')}
-                  aria-label="Channel funnel"
-                >
-                  <option value="wa">WhatsApp (CTWA)</option>
-                  <option value="web">Website (Pixel)</option>
-                </select>
-              </label>
-
-              <label className="select-control">
-                <select
-                  value={campaignId}
-                  onChange={(e) => setCampaignId(e.target.value)}
-                  aria-label="Filter campaign"
-                >
-                  <option value="all">Semua campaign</option>
-                  {campaigns.map((c) => (
-                    <option key={c.campaignId} value={c.campaignId}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <div className="top-right">
+              <a
+                className="icon-button alert-button"
+                href={sectionHref('peringatan')}
+                aria-label={unreadCount ? `Peringatan, ${unreadCount} aktif` : 'Peringatan'}
+              >
+                <Icon name="bell" />
+                {unreadCount > 0 && <i />}
+              </a>
+              <a
+                className="top-avatar"
+                href={sectionHref('pengaturan')}
+                aria-label="Pengaturan workspace"
+                title={userName}
+              >
+                {userInitials}
+              </a>
             </div>
           </header>
 
           <main id="main" tabIndex={-1}>
             <div className="page-heading">
               <div>
+                {activeGroup && (
+                  <div className="breadcrumb">
+                    <Icon name={activeGroup.icon} /> {activeGroup.label}
+                  </div>
+                )}
                 <h1>{meta.title}</h1>
                 <p>{meta.lead}</p>
               </div>
+
+              {showFilters && (
+                <div className="global-filters">
+                  <label className="select-control">
+                    <Icon name="layers-2" />
+                    <span className="sr">Campaign</span>
+                    <select
+                      value={campaignId}
+                      onChange={(e) => setCampaignId(e.target.value)}
+                      aria-label="Filter campaign"
+                    >
+                      <option value="all">Semua campaign</option>
+                      {campaigns.map((c) => (
+                        <option key={c.campaignId} value={c.campaignId}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <Icon name="chevron-down" />
+                  </label>
+
+                  <label className="select-control">
+                    <span className="sr">Channel</span>
+                    <select
+                      value={channel}
+                      onChange={(e) => setChannel(e.target.value as 'wa' | 'web')}
+                      aria-label="Channel funnel"
+                    >
+                      <option value="wa">WhatsApp (CTWA)</option>
+                      <option value="web">Website (Pixel)</option>
+                    </select>
+                    <Icon name="chevron-down" />
+                  </label>
+
+                  <label className="select-control date-control">
+                    <Icon name="calendar-days" />
+                    <span className="sr">Periode</span>
+                    <select
+                      value={days}
+                      onChange={(e) => setDays(Number(e.target.value))}
+                      aria-label="Rentang hari"
+                    >
+                      <option value={7}>7 hari terakhir</option>
+                      <option value={14}>14 hari terakhir</option>
+                      <option value={30}>30 hari terakhir</option>
+                    </select>
+                    <Icon name="chevron-down" />
+                  </label>
+                </div>
+              )}
             </div>
+
+            {activeGroup && (
+              <nav className="page-tabs" aria-label={`Halaman ${activeGroup.label}`}>
+                {activeGroup.tabs.map(([id, label]) => (
+                  <a
+                    key={id}
+                    href={sectionHref(id)}
+                    aria-current={section === id ? 'page' : undefined}
+                  >
+                    {label}
+                  </a>
+                ))}
+              </nav>
+            )}
+
             {accountId ? (
               <SectionView section={section} params={filterParams} />
             ) : (
@@ -339,7 +594,7 @@ function DashboardShellInner({ section }: { section: SectionId }) {
 
           <footer className="site-footer">
             <span>FunnelLens</span>
-            <span>{account?.name || 'Workspace'} · TanStack Query + Charts + Table + Form</span>
+            <span>{accountName} · TanStack Query + Charts + Table + Form</span>
           </footer>
         </div>
       </div>
