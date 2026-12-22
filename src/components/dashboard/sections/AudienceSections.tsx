@@ -10,6 +10,8 @@ import {
   fmtDuration,
   fmtInt,
   fmtMoney,
+  fmtPct,
+  sectionHref,
   toneForTemp,
   type LeadItem,
 } from '../../../lib/dashboard';
@@ -488,64 +490,127 @@ export function PercakapanSection(f: DashboardFilterParams) {
 
   const convQ = useQuery({
     queryKey: ['conversations', params],
-    queryFn: () => apiGet<any>('/api/analytics/audience/conversations', params),
+    queryFn: async () => {
+      const first = await apiGet<any>('/api/analytics/audience/conversations', params);
+      if ((first?.classifiedLeads ?? 0) > 0) return first;
+      // Anchor to latest lead date when ad insights period ends before latest WhatsApp leads.
+      try {
+        const latest = await apiGet<{ items?: Array<{ createdAt?: string }> }>('/api/leads/', {
+          accountId: f.accountId,
+          page: 1,
+          page_size: 5,
+          sortBy: 'createdAt',
+          dir: 'desc',
+        });
+        const until = latest?.items?.[0]?.createdAt?.slice(0, 10);
+        if (until && until !== first?.period?.until) {
+          return await apiGet<any>('/api/analytics/audience/conversations', { ...params, until });
+        }
+      } catch {}
+      return first;
+    },
   });
 
+  const anchoredUntil = convQ.data?.period?.until;
   const audQ = useQuery({
-    queryKey: ['audience-overview', params],
-    queryFn: () => apiGet<any>('/api/analytics/audience/', params),
+    queryKey: ['audience-overview', params, anchoredUntil],
+    enabled: !convQ.isLoading,
+    queryFn: () =>
+      apiGet<any>(
+        '/api/analytics/audience/',
+        anchoredUntil ? { ...params, until: anchoredUntil } : params,
+      ),
   });
 
   if (convQ.isLoading) return <LoadingBox />;
   if (convQ.isError) return <ErrorBox err={convQ.error} />;
 
   const d = convQ.data || {};
-  const counts = (d.counts || []) as Array<{ responseType: string; count: number }>;
+  const counts = [...((d.counts || []) as Array<{ responseType: string; count: number }>)].sort(
+    (a, b) => (b.count || 0) - (a.count || 0),
+  );
   const sentiment = d.sentiment || {};
+  const sentimentTotal = (sentiment.positif || 0) + (sentiment.netral || 0) + (sentiment.negatif || 0);
   const dist = (audQ.data?.distribution || []) as Array<{ temperature: string; count: number; share: number | null }>;
+  const topType = counts[0];
+  const classified = d.classifiedLeads || 0;
+  const topShare = classified > 0 && topType ? (topType.count || 0) / classified : 0;
 
   const cols: DashboardColumnDef<any>[] = [
     { accessorKey: 'responseType', header: 'Kategori respons' },
     { accessorKey: 'count', header: 'Jumlah lead', cell: (c) => fmtInt(c.getValue() as number) },
+    {
+      id: 'share',
+      header: 'Porsi',
+      cell: (c) => {
+        const count = c.row.original.count || 0;
+        return classified > 0 ? fmtPct(count / classified) : '—';
+      },
+    },
+  ];
+
+  const sentimentRows = [
+    { label: 'Positif', count: sentiment.positif || 0, color: '#12654f' },
+    { label: 'Netral', count: sentiment.netral || 0, color: '#326eae' },
+    { label: 'Negatif', count: sentiment.negatif || 0, color: '#c15b46' },
   ];
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
+      <div className={`vi-tip ${classified === 0 ? 'orange' : ''}`}>
+        <div>
+          <strong>
+            {classified > 0 && topType
+              ? `${topType.responseType} paling sering muncul (${fmtPct(topShare)})`
+              : 'Status data percakapan'}
+          </strong>
+          <p>
+            {d.explanation?.text ||
+              d.timingExplanation?.text ||
+              d.note ||
+              `${fmtInt(classified)} lead terklasifikasi pada periode ${d.period?.label || `${f.days} hari`}.`}
+          </p>
+        </div>
+        <a href={sectionHref('lead')} className="vi-link">
+          Buka daftar lead →
+        </a>
+      </div>
+
       <div className="kpi-grid">
         <article className="kpi">
           <span>Lead terklasifikasi</span>
-          <strong>{fmtInt(d.classifiedLeads)}</strong>
-          <small className="kpi-foot">{d.period?.label}</small>
+          <strong>{fmtInt(classified)}</strong>
+          <small className="kpi-foot">{d.period?.label || `${f.days} hari`}</small>
         </article>
         <article className="kpi">
           <span>Median waktu respons</span>
           <strong>{fmtDuration(d.timed?.medianSeconds, 'sec')}</strong>
-          <small className="kpi-foot">{fmtInt(d.timed?.measuredLeads)} lead terukur</small>
+          <small className="kpi-foot">
+            {fmtInt(d.timed?.measuredLeads)} dari {fmtInt(d.timed?.observedLeads)} lead terukur
+          </small>
         </article>
         <article className="kpi">
-          <span>Sentimen positif / netral / negatif</span>
+          <span>Sentimen (+ / ~ / -)</span>
           <strong>
             {fmtInt(sentiment.positif)} / {fmtInt(sentiment.netral)} / {fmtInt(sentiment.negatif)}
           </strong>
-          <small className="kpi-foot">{d.sample?.gate || 'Sample percakapan'}</small>
+          <small className="kpi-foot">
+            {sentimentTotal > 0 ? `${fmtPct((sentiment.positif || 0) / sentimentTotal)} positif` : 'Belum ada sentimen'}
+          </small>
+        </article>
+        <article className="kpi">
+          <span>Cakupan sampel</span>
+          <strong>{fmtInt(d.sample?.n)}</strong>
+          <small className="kpi-foot">{d.sample?.gate || '≥ 30 chat'}</small>
         </article>
       </div>
-
-      {d.note && (
-        <div className="vi-tip">
-          <div>
-            <strong>Status data percakapan</strong>
-            <p>{d.note}</p>
-          </div>
-        </div>
-      )}
 
       <div className="vi-grid vi-two">
         <section className="vi-box">
           <div className="vi-head">
             <div>
               <h2>Distribusi jenis respons</h2>
-              <p>Klasifikasi niat percakapan WhatsApp</p>
+              <p>Klasifikasi niat percakapan WhatsApp · {d.period?.label || `${f.days} hari`}</p>
             </div>
           </div>
           <TanStackChart
@@ -559,8 +624,8 @@ export function PercakapanSection(f: DashboardFilterParams) {
         <section className="vi-box">
           <div className="vi-head">
             <div>
-              <h2>Distribusi suhu audiens</h2>
-              <p>{audQ.data?.note || 'Proporsi Hot / Warm / Cold'}</p>
+              <h2>Suhu audiens &amp; sentimen percakapan</h2>
+              <p>{audQ.data?.note || `Proporsi Hot / Warm / Cold (${fmtInt(audQ.data?.total)} lead)`}</p>
             </div>
           </div>
           <TanStackChart
@@ -569,11 +634,35 @@ export function PercakapanSection(f: DashboardFilterParams) {
             data={dist.map((x) => ({ label: x.temperature.toUpperCase(), value: x.count || 0 }))}
             color="#12654f"
           />
+          <div style={{ display: 'grid', gap: 8, marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+            <strong>Komposisi sentimen</strong>
+            {sentimentRows.map((row) => {
+              const share = sentimentTotal > 0 ? row.count / sentimentTotal : 0;
+              return (
+                <div key={row.label} style={{ display: 'grid', gap: 4 }}>
+                  <div className="vi-row" style={{ justifyContent: 'space-between' }}>
+                    <span>{row.label}</span>
+                    <small>
+                      {fmtInt(row.count)} ({sentimentTotal > 0 ? fmtPct(share) : '—'})
+                    </small>
+                  </div>
+                  <div className="vi-rail">
+                    <i style={{ width: `${sentimentTotal > 0 ? Math.max(2, Math.round(share * 100)) : 0}%`, background: row.color }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </section>
       </div>
 
       <section className="vi-results">
-        <h2>Tabel kategori respons</h2>
+        <div className="vi-head">
+          <div>
+            <h2>Tabel kategori respons</h2>
+            <p>{fmtInt(classified)} lead terklasifikasi pada {counts.length} kategori</p>
+          </div>
+        </div>
         <TanStackTable
           data={counts}
           columns={cols}
