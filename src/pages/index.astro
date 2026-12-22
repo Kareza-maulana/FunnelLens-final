@@ -116,6 +116,13 @@ if (demoEmail && demoPassword) {
   <meta name="description" content="FunnelLens membantu pengiklan membaca performa Meta Ads, memahami pipeline penjualan WhatsApp dan website, serta mengetahui peluang closing.">
   <title>FunnelLens — Dari iklan hingga closing</title>
   <link rel="stylesheet" href="/landing.css">
+  <script is:inline>
+    try {
+      if (localStorage.getItem("fl_access_token") || localStorage.getItem("fl_refresh_token")) {
+        document.documentElement.classList.add("is-logged-in");
+      }
+    } catch {}
+  </script>
   <script>
     // Existing dashboard links used hashes at the site root before the landing page was added.
     const dashboardRoutes = ["ringkasan","funnel","kebocoran","kecepatan","penempatan","tracking","lead","pipeline","prioritas","percakapan","kreatif","kejenuhan","kualitas","bandingkan","peringatan","laporan","pengaturan"];
