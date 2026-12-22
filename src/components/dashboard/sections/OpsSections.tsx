@@ -3,6 +3,8 @@ import { useForm } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiGet, getErrorMessage } from '../../../lib/api';
 import {
+  PIPELINE_STAGES,
+  STAGE_LABELS,
   fmtDate,
   fmtInt,
   fmtMoney,
@@ -258,13 +260,11 @@ export function LaporanSection(f: DashboardFilterParams) {
                   onChange={(e) => field.handleChange(e.target.value)}
                 >
                   <option value="ALL">Semua tahap</option>
-                  <option value="CHAT_STARTED">Chat masuk</option>
-                  <option value="INQUIRY">Tanya produk</option>
-                  <option value="PRICE_ASKED">Tanya harga</option>
-                  <option value="INTERESTED">Tertarik</option>
-                  <option value="CLOSING">Proses closing</option>
-                  <option value="CLOSED">Closed</option>
-                  <option value="LOST">Lost</option>
+                  {PIPELINE_STAGES.map((st) => (
+                    <option key={st} value={st}>
+                      {STAGE_LABELS[st] || st}
+                    </option>
+                  ))}
                 </select>
               </label>
             )}

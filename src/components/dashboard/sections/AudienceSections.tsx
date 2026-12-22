@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet, getErrorMessage } from '../../../lib/api';
@@ -36,33 +36,99 @@ function ErrorBox({ err }: { err: unknown }) {
   );
 }
 
+interface LeadsPageResponse {
+  items: LeadItem[];
+  counts?: { cold?: number; warm?: number; hot?: number; total?: number };
+  total?: number;
+  page?: number;
+  pages?: number;
+  pageSize?: number;
+  meta?: { page?: number; page_size?: number; total?: number; pages?: number };
+}
+
 export function LeadSection(f: DashboardFilterParams) {
   const [filterTemp, setFilterTemp] = useState<string>('ALL');
   const [filterStage, setFilterStage] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [page, setPage] = useState<number>(1);
+  const pageSize = 20;
+
+  useEffect(() => {
+    setPage(1);
+  }, [f.accountId, f.campaignId]);
 
   const filterForm = useForm({
-    defaultValues: { temperature: 'ALL', stage: 'ALL' },
+    defaultValues: { temperature: 'ALL', stage: 'ALL', search: '' },
     onSubmit: async ({ value }) => {
       setFilterTemp(value.temperature);
       setFilterStage(value.stage);
+      setSearchQuery(value.search.trim());
+      setPage(1);
     },
   });
 
   const leadsQ = useQuery({
-    queryKey: ['leads', f.accountId, filterTemp, filterStage],
+    queryKey: ['leads', f.accountId, f.campaignId, f.days, filterTemp, filterStage, searchQuery, page],
     queryFn: () => {
-      const p: Record<string, any> = { accountId: f.accountId, page_size: 100 };
+      const p: Record<string, any> = {
+        accountId: f.accountId,
+        days: f.days,
+        page,
+        page_size: pageSize,
+        sortBy: 'createdAt',
+        dir: 'desc',
+      };
+      if (f.campaignId && f.campaignId !== 'all') p.campaignId = f.campaignId;
       if (filterTemp !== 'ALL') p.temperature = filterTemp;
       if (filterStage !== 'ALL') p.stage = filterStage;
-      return apiGet<{ items: LeadItem[]; counts?: Record<string, number>; total?: number }>('/api/leads/', p);
+      if (searchQuery) p.search = searchQuery;
+      return apiGet<LeadsPageResponse>('/api/leads/', p);
+    },
+  });
+
+  const counts = leadsQ.data?.counts;
+  const needTempBreakdown =
+    Boolean(leadsQ.data) &&
+    (counts?.total ?? 0) === 0 &&
+    ((leadsQ.data?.total ?? leadsQ.data?.meta?.total ?? 0) > 0);
+
+  const summaryCountsQ = useQuery({
+    queryKey: ['leads-temp-counts', f.accountId, f.campaignId],
+    enabled: needTempBreakdown,
+    queryFn: async () => {
+      const base: Record<string, any> = { accountId: f.accountId, page: 1, page_size: 5 };
+      if (f.campaignId && f.campaignId !== 'all') base.campaignId = f.campaignId;
+      const [allRes, hotRes, warmRes, coldRes] = await Promise.all([
+        apiGet<LeadsPageResponse>('/api/leads/', base),
+        apiGet<LeadsPageResponse>('/api/leads/', { ...base, temperature: 'HOT' }),
+        apiGet<LeadsPageResponse>('/api/leads/', { ...base, temperature: 'WARM' }),
+        apiGet<LeadsPageResponse>('/api/leads/', { ...base, temperature: 'COLD' }),
+      ]);
+      return {
+        total: allRes.total ?? allRes.meta?.total ?? 0,
+        hot: hotRes.total ?? hotRes.meta?.total ?? 0,
+        warm: warmRes.total ?? warmRes.meta?.total ?? 0,
+        cold: coldRes.total ?? coldRes.meta?.total ?? 0,
+      };
     },
   });
 
   if (leadsQ.isLoading) return <LoadingBox />;
   if (leadsQ.isError) return <ErrorBox err={leadsQ.error} />;
 
-  const items = leadsQ.data?.items || [];
-  const counts = leadsQ.data?.counts || {};
+  const data = leadsQ.data;
+  const items = data?.items || [];
+  const totalMatched = data?.total ?? data?.meta?.total ?? items.length;
+  const totalPages = Math.max(1, data?.pages ?? data?.meta?.pages ?? Math.ceil(totalMatched / pageSize));
+  const currentPage = data?.page ?? data?.meta?.page ?? page;
+
+  const hasApiCounts = (counts?.total ?? 0) > 0;
+  const totalLeads = hasApiCounts
+    ? counts!.total!
+    : summaryCountsQ.data?.total ?? (filterTemp === 'ALL' && filterStage === 'ALL' && !searchQuery ? totalMatched : undefined);
+  const hotLeads = hasApiCounts ? counts?.hot : summaryCountsQ.data?.hot;
+  const warmLeads = hasApiCounts ? counts?.warm : summaryCountsQ.data?.warm;
+  const coldLeads = hasApiCounts ? counts?.cold : summaryCountsQ.data?.cold;
 
   const cols: DashboardColumnDef<LeadItem>[] = [
     { accessorKey: 'name', header: 'Nama Lead' },
@@ -86,6 +152,15 @@ export function LeadSection(f: DashboardFilterParams) {
       cell: (c) => fmtDuration(c.getValue() as number | null),
     },
     {
+      id: 'attribution',
+      header: 'Atribusi',
+      cell: (c) => {
+        const attr = (c.row.original as any).attribution;
+        const conf = attr?.confidence || (c.row.original as any).confidence;
+        return conf ? String(conf) : '—';
+      },
+    },
+    {
       accessorKey: 'createdAt',
       header: 'Masuk',
       cell: (c) => fmtDate(c.getValue() as string),
@@ -97,22 +172,24 @@ export function LeadSection(f: DashboardFilterParams) {
       <div className="kpi-grid">
         <article className="kpi">
           <span>Total lead</span>
-          <strong>{fmtInt(counts.total ?? leadsQ.data?.total ?? items.length)}</strong>
-          <small className="kpi-foot">Semua suhu</small>
+          <strong>{fmtInt(totalLeads ?? totalMatched)}</strong>
+          <small className="kpi-foot">
+            {f.campaignId && f.campaignId !== 'all' ? 'Campaign terpilih' : 'Seluruh akun'}
+          </small>
         </article>
         <article className="kpi">
           <span>Hot lead</span>
-          <strong>{fmtInt(counts.hot)}</strong>
+          <strong>{fmtInt(hotLeads)}</strong>
           <small className="kpi-foot">Siap tindak lanjut cepat</small>
         </article>
         <article className="kpi">
           <span>Warm lead</span>
-          <strong>{fmtInt(counts.warm)}</strong>
+          <strong>{fmtInt(warmLeads)}</strong>
           <small className="kpi-foot">Perlu nurturing</small>
         </article>
         <article className="kpi">
           <span>Cold lead</span>
-          <strong>{fmtInt(counts.cold)}</strong>
+          <strong>{fmtInt(coldLeads)}</strong>
           <small className="kpi-foot">Tahap awal</small>
         </article>
       </div>
@@ -127,6 +204,26 @@ export function LeadSection(f: DashboardFilterParams) {
           }}
         >
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <filterForm.Field name="search">
+              {(field) => (
+                <input
+                  type="search"
+                  className="search-input"
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder="Cari nama atau nomor di backend..."
+                  aria-label="Cari nama atau nomor"
+                  style={{
+                    border: '1px solid var(--border)',
+                    borderRadius: 9,
+                    padding: '8px 12px',
+                    background: '#fff',
+                    minWidth: 220,
+                  }}
+                />
+              )}
+            </filterForm.Field>
+
             <filterForm.Field name="temperature">
               {(field) => (
                 <select
@@ -165,17 +262,43 @@ export function LeadSection(f: DashboardFilterParams) {
               Terapkan filter
             </button>
           </div>
-          <small style={{ color: 'var(--muted)' }}>Klik baris lead untuk ubah tahap atau nilai deal</small>
+          <small style={{ color: 'var(--muted)' }}>
+            Menampilkan {fmtInt(items.length)} dari {fmtInt(totalMatched)} lead · Klik baris untuk detail
+          </small>
         </form>
 
         <TanStackTable
           data={items}
           columns={cols}
-          pageSize={15}
-          searchPlaceholder="Cari nama, nomor, atau campaign..."
+          pageSize={pageSize}
+          searchPlaceholder="Saring halaman ini..."
           searchKeys={['name', 'phoneMasked', 'campaignName', 'stage']}
           onRowClick={(row) => f.onOpenLead(row)}
         />
+
+        {totalPages > 1 && (
+          <div className="pager" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className="button"
+              disabled={currentPage <= 1 || leadsQ.isFetching}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              ← Halaman sebelumnya
+            </button>
+            <span style={{ fontSize: '.85rem', color: 'var(--muted)' }}>
+              Halaman {fmtInt(currentPage)} dari {fmtInt(totalPages)} ({fmtInt(totalMatched)} total)
+            </span>
+            <button
+              type="button"
+              className="button"
+              disabled={currentPage >= totalPages || leadsQ.isFetching}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Halaman berikutnya →
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );

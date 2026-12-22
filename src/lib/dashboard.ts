@@ -372,16 +372,16 @@ export interface LeadItem {
 
 export const PIPELINE_STAGES = [
   'CHAT_STARTED',
-  'INQUIRY',
-  'PRICE_ASKED',
-  'INTERESTED',
+  'REPLIED',
+  'QUALIFIED',
   'CLOSING',
   'CLOSED',
-  'LOST',
 ] as const;
 
 export const STAGE_LABELS: Record<string, string> = {
   CHAT_STARTED: 'Chat masuk',
+  REPLIED: 'Dibalas',
+  QUALIFIED: 'Terkualifikasi',
   INQUIRY: 'Tanya produk',
   PRICE_ASKED: 'Tanya harga',
   INTERESTED: 'Tertarik',
