@@ -704,6 +704,34 @@ export function KecepatanSection(f: DashboardFilterParams) {
   );
 }
 
+const PLATFORM_LABELS: Record<string, string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  messenger: 'Messenger',
+  audience_network: 'Audience Network',
+  threads: 'Threads',
+};
+
+const PLATFORM_SHORT: Record<string, string> = {
+  facebook: 'FB',
+  instagram: 'IG',
+  messenger: 'MSG',
+  audience_network: 'AN',
+  threads: 'TH',
+};
+
+function formatToken(raw?: string) {
+  if (!raw) return '—';
+  return raw
+    .replace(/_/g, ' ')
+    .replace(/\b[a-z]/g, (c) => c.toUpperCase());
+}
+
+function formatPlatform(raw?: string) {
+  const key = (raw || '').toLowerCase();
+  return PLATFORM_LABELS[key] || formatToken(raw);
+}
+
 export function PenempatanSection(f: DashboardFilterParams) {
   const params = useQueryArgs(f, false);
   const segQ = useQuery({
@@ -715,13 +743,50 @@ export function PenempatanSection(f: DashboardFilterParams) {
   if (segQ.isError) return <ErrorBox err={segQ.error} />;
 
   const d = segQ.data || {};
-  const placements = (d.placements || []) as Array<any>;
+  const placements = [...((d.placements || []) as Array<any>)].sort(
+    (a, b) => (b.spendMinor || 0) - (a.spendMinor || 0),
+  );
+  const devices = (d.devices || []) as Array<{ impressionDevice: string; spendMinor: number; leads: number }>;
+  const hours = (d.hours || []) as Array<{ hour: number; spendMinor: number; leads: number }>;
+
+  if (!placements.length && !devices.length) {
+    return (
+      <div className="panel" style={{ padding: 24, display: 'grid', gap: 12, justifyItems: 'start' }}>
+        <strong>Belum ada data penempatan</strong>
+        <p>Sinkronkan rincian penempatan di akun Meta untuk melihat performa per platform dan posisi.</p>
+        <a className="button primary" href={sectionHref('pengaturan')}>
+          Lihat koneksi
+        </a>
+      </div>
+    );
+  }
+
+  const totalSpend = placements.reduce((acc, p) => acc + (p.spendMinor || 0), 0);
+  const totalLeads = placements.reduce((acc, p) => acc + (p.leads || 0), 0);
+  const top = placements[0];
+  const topShare = totalSpend > 0 && top ? (top.spendMinor || 0) / totalSpend : 0;
+  const hasHourData = hours.some((h) => (h.spendMinor || 0) > 0 || (h.leads || 0) > 0);
+  const deviceTotalSpend = devices.reduce((acc, item) => acc + (item.spendMinor || 0), 0) || totalSpend;
+
+  const platformMap = new Map<string, { platform: string; spendMinor: number; leads: number; count: number }>();
+  for (const p of placements) {
+    const key = (p.publisherPlatform || 'lainnya').toLowerCase();
+    const cur = platformMap.get(key) || { platform: key, spendMinor: 0, leads: 0, count: 0 };
+    cur.spendMinor += p.spendMinor || 0;
+    cur.leads += p.leads || 0;
+    cur.count += 1;
+    platformMap.set(key, cur);
+  }
+  const byPlatform = [...platformMap.values()].sort((a, b) => b.spendMinor - a.spendMinor);
 
   const cols: DashboardColumnDef<any>[] = [
     {
       accessorKey: 'publisherPlatform',
-      header: 'Platform',
-      cell: (ctx) => `${ctx.row.original.publisherPlatform} · ${ctx.row.original.platformPosition}`,
+      header: 'Platform & Posisi',
+      cell: (ctx) => {
+        const r = ctx.row.original;
+        return `${formatPlatform(r.publisherPlatform)} · ${formatToken(r.platformPosition)}`;
+      },
     },
     {
       accessorKey: 'spendMinor',
@@ -729,14 +794,32 @@ export function PenempatanSection(f: DashboardFilterParams) {
       cell: (ctx) => fmtMoney(ctx.getValue() as number, f.currency, f.currencyOffset),
     },
     {
+      id: 'share',
+      header: 'Porsi belanja',
+      cell: (ctx) => {
+        const spend = ctx.row.original.spendMinor || 0;
+        return totalSpend > 0 ? fmtPct(spend / totalSpend) : '—';
+      },
+    },
+    {
       accessorKey: 'leads',
       header: 'Lead tercatat',
       cell: (ctx) => fmtInt(ctx.getValue() as number),
     },
     {
-      accessorKey: 'hotRate',
-      header: 'Hot rate',
-      cell: (ctx) => fmtPct(ctx.getValue() as number | null),
+      accessorKey: 'hotLeads',
+      header: 'Hot lead',
+      cell: (ctx) => {
+        const r = ctx.row.original;
+        if (r.hotLeads == null) return '—';
+        return r.hotRate != null ? `${fmtInt(r.hotLeads)} (${fmtPct(r.hotRate)})` : fmtInt(r.hotLeads);
+      },
+    },
+    {
+      accessorKey: 'costPerHotLeadMinor',
+      header: 'Biaya / Hot',
+      cell: (ctx) =>
+        ctx.getValue() != null ? fmtMoney(ctx.getValue() as number, f.currency, f.currencyOffset) : '—',
     },
     {
       accessorKey: 'note',
@@ -747,30 +830,152 @@ export function PenempatanSection(f: DashboardFilterParams) {
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
+      <div className={`vi-tip ${totalLeads === 0 ? 'orange' : ''}`}>
+        <div>
+          <strong>
+            {top
+              ? `${formatPlatform(top.publisherPlatform)} · ${formatToken(top.platformPosition)} menyerap ${fmtPct(topShare)} belanja`
+              : 'Ringkasan penempatan iklan'}
+          </strong>
+          <p>
+            {totalLeads === 0
+              ? `Total ${fmtMoney(totalSpend, f.currency, f.currencyOffset)} tersebar di ${placements.length} posisi. ${top?.note ? `Catatan backend: ${top.note}.` : 'Belum ada lead yang terhubung ke satu posisi tunggal.'}`
+              : `${fmtInt(totalLeads)} lead tercatat pada ${placements.length} posisi (${fmtInt(d.unattributedLeads)} belum teratribusi).`}
+          </p>
+        </div>
+        <a href={sectionHref('pengaturan')} className="vi-link">
+          Kelola sinkronisasi →
+        </a>
+      </div>
+
+      <div className="kpi-grid">
+        <article className="kpi">
+          <span>Total belanja penempatan</span>
+          <strong>{fmtMoney(totalSpend, f.currency, f.currencyOffset)}</strong>
+          <small className="kpi-foot">{placements.length} posisi penayangan · {d.period?.label || `${f.days} hari`}</small>
+        </article>
+        <article className="kpi">
+          <span>Penempatan terbesar</span>
+          <strong>{top ? `${formatPlatform(top.publisherPlatform)} · ${formatToken(top.platformPosition)}` : '—'}</strong>
+          <small className="kpi-foot">
+            {top ? `${fmtMoney(top.spendMinor, f.currency, f.currencyOffset)} (${fmtPct(topShare)})` : '—'}
+          </small>
+        </article>
+        <article className="kpi">
+          <span>Lead teratribusi</span>
+          <strong>{fmtInt(totalLeads)}</strong>
+          <small className="kpi-foot">Belum teratribusi: {fmtInt(d.unattributedLeads)}</small>
+        </article>
+        <article className="kpi">
+          <span>Cakupan sampel</span>
+          <strong>{fmtInt(d.sample?.n)}</strong>
+          <small className="kpi-foot">{d.sample?.gate || 'Tayangan terukur'}</small>
+        </article>
+      </div>
+
+      <div className="vi-grid vi-two">
+        <section className="vi-box">
+          <div className="vi-head">
+            <div>
+              <h2>Belanja iklan per penempatan</h2>
+              <p>{d.period?.label || `${f.days} hari`}</p>
+            </div>
+          </div>
+          <TanStackChart
+            type="bar"
+            ariaLabel="Belanja iklan per placement"
+            data={placements.map((p) => {
+              const short = PLATFORM_SHORT[(p.publisherPlatform || '').toLowerCase()] || formatToken(p.publisherPlatform);
+              return {
+                label: `${short} ${formatToken(p.platformPosition)}`,
+                value: Math.round((p.spendMinor || 0) / (f.currencyOffset || 1)),
+              };
+            })}
+            color="#5938a5"
+            yLabel={f.currency}
+          />
+        </section>
+
+        <section className="vi-box">
+          <div className="vi-head">
+            <div>
+              <h2>Distribusi per platform &amp; perangkat</h2>
+              <p>Agregasi belanja dari {placements.length} posisi aktif</p>
+            </div>
+          </div>
+          <div style={{ display: 'grid', gap: 10 }}>
+            {byPlatform.map((pl) => {
+              const share = totalSpend > 0 ? pl.spendMinor / totalSpend : 0;
+              return (
+                <div key={pl.platform} style={{ display: 'grid', gap: 4 }}>
+                  <div className="vi-row" style={{ justifyContent: 'space-between' }}>
+                    <strong>
+                      {formatPlatform(pl.platform)} <small>({pl.count} posisi)</small>
+                    </strong>
+                    <span>
+                      {fmtMoney(pl.spendMinor, f.currency, f.currencyOffset)} · <b>{fmtPct(share)}</b>
+                    </span>
+                  </div>
+                  <div className="vi-rail">
+                    <i style={{ width: `${Math.max(2, Math.round(share * 100))}%`, background: '#5938a5' }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {devices.length > 0 && (
+            <div style={{ display: 'grid', gap: 8, marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+              <strong>Perangkat penayangan</strong>
+              {devices.map((dev) => {
+                const share = deviceTotalSpend > 0 ? (dev.spendMinor || 0) / deviceTotalSpend : 0;
+                const label = dev.impressionDevice === 'all' ? 'Semua perangkat' : formatToken(dev.impressionDevice);
+                return (
+                  <div key={dev.impressionDevice} className="vi-row" style={{ justifyContent: 'space-between' }}>
+                    <span>{label}</span>
+                    <small>
+                      {fmtMoney(dev.spendMinor, f.currency, f.currencyOffset)} ({fmtPct(share)}) · {fmtInt(dev.leads)} lead
+                    </small>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+
       <section className="vi-box">
         <div className="vi-head">
           <div>
-            <h2>Belanja iklan per penempatan</h2>
-            <p>{d.period?.label}</p>
+            <h2>Distribusi per jam (00:00–23:00)</h2>
+            <p>Aktivitas belanja iklan dan lead menurut jam tayang</p>
           </div>
         </div>
-        <TanStackChart
-          type="bar"
-          ariaLabel="Belanja iklan per placement"
-          data={placements.map((p) => ({
-            label: `${p.publisherPlatform}:${p.platformPosition}`,
-            value: Math.round((p.spendMinor || 0) / (f.currencyOffset || 1)),
-          }))}
-          color="#5938a5"
-          yLabel={f.currency}
-        />
+        {hasHourData ? (
+          <TanStackChart
+            type="bar"
+            ariaLabel="Belanja iklan per jam"
+            data={hours.map((h) => ({
+              label: `${String(h.hour).padStart(2, '0')}:00`,
+              value: Math.round((h.spendMinor || 0) / (f.currencyOffset || 1)),
+            }))}
+            color="#255ccb"
+            yLabel={f.currency}
+          />
+        ) : (
+          <div className="inline-info">
+            <span>Belum ada rincian belanja atau lead per jam untuk periode ini.</span>
+          </div>
+        )}
       </section>
 
       <section className="vi-results">
         <div className="vi-head">
           <div>
             <h2>Rincian penempatan iklan</h2>
-            <p>Lead belum teratribusi: {fmtInt(d.unattributedLeads)}</p>
+            <p>
+              Menampilkan {placements.length} posisi · Lead belum teratribusi: {fmtInt(d.unattributedLeads)}
+            </p>
           </div>
         </div>
         <TanStackTable
