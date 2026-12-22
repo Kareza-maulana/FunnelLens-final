@@ -511,12 +511,22 @@ export function KebocoranSection(f: DashboardFilterParams) {
     },
   ];
 
+  const transitionLabel =
+    d.transition === 'link_clicks→messaging_started'
+      ? 'Klik tautan → Chat dimulai'
+      : (d.transition || 'Klik tautan → Chat dimulai').replace('→', ' → ').replace(/_/g, ' ');
+
   return (
     <div style={{ display: 'grid', gap: 18 }}>
       <div className="kpi-grid">
         <article className="kpi">
           <span>Transisi utama (WA)</span>
-          <strong>{d.transition || 'link_clicks→messaging_started'}</strong>
+          <strong
+            title={d.transition || undefined}
+            style={{ fontSize: '1.05rem', lineHeight: 1.3, letterSpacing: '-.02em', overflowWrap: 'anywhere' }}
+          >
+            {transitionLabel}
+          </strong>
           <small className="kpi-foot">{d.impactCaption || 'Estimasi kebocoran'}</small>
         </article>
         <article className="kpi">
